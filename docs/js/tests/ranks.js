@@ -11,6 +11,7 @@ export const ranksTests = [
     defineTest({
         id: "mann-whitney",
         group: "Ranks & randomisation",
+        method: "share",
         name: "Mann–Whitney U test",
         short: "Independent rank comparison",
         badge: "Exact (permutation)",
@@ -75,6 +76,7 @@ export const ranksTests = [
     defineTest({
         id: "wilcoxon",
         group: "Ranks & randomisation",
+        method: "share",
         name: "Wilcoxon signed-rank test",
         short: "Paired rank comparison",
         badge: "Exact (sign randomisation)",
@@ -139,6 +141,7 @@ export const ranksTests = [
     defineTest({
         id: "sign",
         group: "Ranks & randomisation",
+        method: "sum",
         name: "Paired sign test",
         short: "Direction of paired differences",
         badge: "Exact (conditional)",
@@ -202,6 +205,7 @@ export const ranksTests = [
     defineTest({
         id: "kruskal",
         group: "Ranks & randomisation",
+        method: "approximation",
         name: "Kruskal–Wallis test",
         short: "Three independent rank samples",
         badge: "Asymptotic",
@@ -264,6 +268,7 @@ export const ranksTests = [
     defineTest({
         id: "permutation",
         group: "Ranks & randomisation",
+        method: "share",
         name: "Permutation test of mean difference",
         short: "Raw-data label randomisation",
         badge: "Exact (permutation)",

@@ -688,11 +688,15 @@ math {
 .hero {
   padding: 26px 0 20px;
 }
+#main > h2,
+.section > h2 {
+  margin-top: 30px;
+}
 .overview-framework {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
   gap: 12px;
-  margin: 20px 0 28px;
+  margin: 20px 0;
 }
 .overview-framework article {
   background: #fff;
@@ -706,10 +710,19 @@ math {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.overview-framework .example {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.group .equation {
+  margin: 0 0 14px;
+}
 .group {
   margin: 28px 0;
 }
-.group h2 {
+.group h3 {
   font-size: 1.5rem;
 }
 .mobile {

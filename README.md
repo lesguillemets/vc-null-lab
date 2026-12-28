@@ -1,6 +1,6 @@
 # The Null Laboratory
 
-An interactive statistical reference covering 23 tests, with model assumptions, null hypotheses, derivations, worked numerical examples and null-distribution plots.
+An interactive reference on where p-values come from. For each of 23 tests it shows what is assumed, what the null hypothesis is, what counts as extreme, and how the probability of such results is calculated, with worked numerical examples and null-distribution plots. The overview sorts the tests by their kind of calculation (the `method` field): a sum, a share of arrangements, an integral, or an approximation.
 
 This version uses strict TypeScript, native ES modules, vanilla DOM APIs, HTML and CSS. There are no runtime dependencies, frameworks, bundlers, network requests or collected data. TypeScript and Biome are the only direct development dependencies; both are pinned with an npm lockfile.
 

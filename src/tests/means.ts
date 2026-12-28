@@ -29,6 +29,7 @@ export const meansTests = [
   defineTest({
     id: "one-z",
     group: "Means & variances",
+    method: "integral",
     name: "One-sample z-test",
     short: "Known population variance",
     badge: "Exact (normal model)",
@@ -129,6 +130,7 @@ export const meansTests = [
   defineTest({
     id: "one-t",
     group: "Means & variances",
+    method: "integral",
     name: "One-sample Student t-test",
     short: "Unknown population variance",
     badge: "Exact (normal model)",
@@ -237,6 +239,7 @@ export const meansTests = [
   defineTest({
     id: "paired",
     group: "Means & variances",
+    method: "integral",
     name: "Paired t-test",
     short: "Matched or repeated measures",
     badge: "Exact (normal differences)",
@@ -344,6 +347,7 @@ export const meansTests = [
   defineTest({
     id: "welch",
     group: "Means & variances",
+    method: "approximation",
     name: "Welch’s two-sample t-test",
     short: "Independent groups, unequal variances",
     badge: "Approximate",
@@ -455,6 +459,7 @@ export const meansTests = [
   defineTest({
     id: "pooled",
     group: "Means & variances",
+    method: "integral",
     name: "Pooled two-sample t-test",
     short: "Independent groups, equal variances",
     badge: "Exact (normal model)",
@@ -556,6 +561,7 @@ export const meansTests = [
   defineTest({
     id: "variance",
     group: "Means & variances",
+    method: "integral",
     name: "One-sample variance test",
     short: "Normal population variance",
     badge: "Exact (normal model)",
@@ -676,6 +682,7 @@ export const meansTests = [
   defineTest({
     id: "f-variance",
     group: "Means & variances",
+    method: "integral",
     name: "F-test of two variances",
     short: "Ratio of independent variances",
     badge: "Exact (normal model)",
@@ -789,6 +796,7 @@ export const meansTests = [
   defineTest({
     id: "anova",
     group: "Means & variances",
+    method: "integral",
     name: "One-way ANOVA",
     short: "Three or more independent groups",
     badge: "Exact (normal model)",

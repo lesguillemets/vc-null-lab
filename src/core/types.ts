@@ -8,6 +8,9 @@ export type TestGroup =
   | "Association & regression"
   | "Ranks & randomisation";
 
+/** What kind of calculation gives the p-value. */
+export type CalculationMethod = "sum" | "share" | "integral" | "approximation";
+
 /** An unselected point in the null probability mass function. */
 export interface ProbabilityMass {
   readonly x: number;

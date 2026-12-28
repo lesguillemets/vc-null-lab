@@ -47,6 +47,7 @@ export const proportionsTests = [
   defineTest({
     id: "binomial",
     group: "Proportions & counts",
+    method: "sum",
     name: "Exact binomial test",
     short: "One coin",
     badge: "Exact",
@@ -191,6 +192,7 @@ export const proportionsTests = [
   defineTest({
     id: "two-prop",
     group: "Proportions & counts",
+    method: "approximation",
     name: "Two-proportion z-test",
     short: "Two coins · score test",
     badge: "Asymptotic",
@@ -293,6 +295,7 @@ export const proportionsTests = [
   defineTest({
     id: "fisher",
     group: "Proportions & counts",
+    method: "sum",
     name: "Fisher’s exact test",
     short: "Two coins · conditional test",
     badge: "Exact (conditional)",
@@ -433,6 +436,7 @@ export const proportionsTests = [
   defineTest({
     id: "coin-lrt",
     group: "Proportions & counts",
+    method: "approximation",
     name: "Likelihood-ratio test",
     short: "Two coins · likelihood ratio",
     badge: "Asymptotic",
@@ -540,6 +544,7 @@ export const proportionsTests = [
   defineTest({
     id: "mcnemar",
     group: "Proportions & counts",
+    method: "sum",
     name: "Exact McNemar test",
     short: "Paired binary outcomes",
     badge: "Exact (conditional)",
@@ -641,6 +646,7 @@ export const proportionsTests = [
   defineTest({
     id: "pearson-chi",
     group: "Proportions & counts",
+    method: "approximation",
     name: "Pearson χ² independence test",
     short: "Contingency table",
     badge: "Asymptotic",
@@ -763,6 +769,7 @@ export const proportionsTests = [
   defineTest({
     id: "gof",
     group: "Proportions & counts",
+    method: "approximation",
     name: "χ² goodness-of-fit test",
     short: "Specified category probabilities",
     badge: "Asymptotic",

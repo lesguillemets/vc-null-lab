@@ -8,6 +8,7 @@ export const associationTests = [
     defineTest({
         id: "pearson-r",
         group: "Association & regression",
+        method: "integral",
         name: "Pearson correlation test",
         short: "Linear association",
         badge: "Exact (bivariate normal)",
@@ -69,6 +70,7 @@ export const associationTests = [
     defineTest({
         id: "spearman",
         group: "Association & regression",
+        method: "share",
         name: "Spearman rank correlation test",
         short: "Monotone association · permutation",
         badge: "Exact (permutation)",
@@ -148,6 +150,7 @@ export const associationTests = [
     defineTest({
         id: "regression",
         group: "Association & regression",
+        method: "integral",
         name: "Linear regression slope t-test",
         short: "OLS coefficient, simple regression",
         badge: "Exact (normal errors)",

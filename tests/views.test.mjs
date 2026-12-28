@@ -93,3 +93,31 @@ test("the card shows the p-value formula of the selected alternative", () => {
     assert.match(rows[TAILS.indexOf("less")], /lower tail/);
   }
 });
+
+test("the overview sorts every test by its kind of calculation", () => {
+  const html = overview();
+  const sections = html.split('id="method-').slice(1);
+  assert.equal(sections.length, 4);
+  for (const definition of tests) {
+    const found = sections.filter((part) =>
+      part.split("</section>")[0].includes(`href="#${definition.id}"`),
+    );
+    assert.equal(found.length, 1, definition.id);
+    assert.ok(found[0].startsWith(definition.method), definition.id);
+    assert.equal(
+      definition.method === "approximation",
+      !definition.badge.startsWith("Exact"),
+      definition.id,
+    );
+  }
+});
+
+test("the overview example agrees with the binomial test", () => {
+  const binomial = getTest("binomial");
+  const inputs = defaultInputs(binomial);
+  assert.deepEqual([inputs.n, inputs.x, inputs.p0], ["20", "15", "0.5"]);
+  const result = binomial.calculate(inputs, "two");
+  assert.equal(result.pValue.toPrecision(3), "0.0414");
+  const extreme = result.distribution.points.filter((point) => point.tail).map(({ x }) => x);
+  assert.deepEqual(extreme, [0, 1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 20]);
+});

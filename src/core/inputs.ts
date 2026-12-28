@@ -1,4 +1,4 @@
-import type { Tail, TestGroup, TestResult } from "./types.js";
+import type { CalculationMethod, Tail, TestGroup, TestResult } from "./types.js";
 
 interface BaseField<K extends string, V> {
   readonly key: K;
@@ -46,6 +46,7 @@ export function textField<K extends string>(
 export interface TestMetadata {
   readonly id: string;
   readonly group: TestGroup;
+  readonly method: CalculationMethod;
   readonly name: string;
   readonly short: string;
   readonly badge: string;

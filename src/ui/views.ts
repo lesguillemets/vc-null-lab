@@ -4,7 +4,13 @@
 import type { Field, StatisticalTest } from "../core/inputs.js";
 import { formatNumber as f } from "../core/statistics.js";
 import { texPValue } from "../core/summary.js";
-import type { SummaryBlock, Tail, TestResult, TestSummary } from "../core/types.js";
+import type {
+  CalculationMethod,
+  SummaryBlock,
+  Tail,
+  TestResult,
+  TestSummary,
+} from "../core/types.js";
 import { getTest, tests } from "../tests/index.js";
 import { escapeHtml as esc } from "./html.js";
 import { displayMath, proseMath } from "./math.js";
@@ -54,10 +60,10 @@ function testCard(test: StatisticalTest): string {
 function overviewTable(): string {
   return `
     <details class="comparison">
-      <summary>Compare assumptions, hypotheses and calibration at a glance</summary>
+      <summary>Compare all null hypotheses in one table</summary>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Test</th><th>Null hypothesis</th><th>Calibration</th><th>Reference law</th></tr></thead>
+          <thead><tr><th>Test</th><th>Null hypothesis</th><th>Exact or approximate</th><th>Null distribution</th></tr></thead>
           <tbody>
             ${tests
               .map(
@@ -76,42 +82,112 @@ function overviewTable(): string {
   `;
 }
 
+interface Method {
+  readonly id: CalculationMethod;
+  readonly title: string;
+  readonly text: string;
+  readonly formula: string;
+}
+/** The four kinds of calculation, in the order the overview presents them. */
+const METHODS: readonly Method[] = [
+  {
+    id: "sum",
+    title: "Add up probabilities",
+    text: "The result is a count $K$, and we can write down the probability $P_0(k)$ of every possible count. The p-value is the sum over the extreme ones.",
+    formula: String.raw`p = \sum_{k \text{ extreme}} P_0(k)`,
+  },
+  {
+    id: "share",
+    title: "Count arrangements",
+    text: "We take the observed values or ranks as given. Under $H_0$, every way of assigning them to groups, pairing them or giving them signs is equally likely. The p-value is the share of these arrangements that are extreme.",
+    formula: String.raw`p = \frac{\text{number of extreme arrangements}}{\text{number of all arrangements}}`,
+  },
+  {
+    id: "integral",
+    title: "Integrate a density",
+    text: "The data come from a normal model, so we integrate the density of a whole sample over all extreme samples. This reduces to an area under one known curve: normal, $t$, $\\chi^2$ or $F$.",
+    formula: String.raw`p = \int_{\text{extreme}} f_0(u)\,du`,
+  },
+  {
+    id: "approximation",
+    title: "Approximate with a curve",
+    text: "The exact probability is hard to compute, or depends on something we do not know. But it is close to an area under a known curve, usually when the samples are large, so we use that area instead.",
+    formula: String.raw`p \approx \int_{\text{extreme}} f_{\text{ref}}(u)\,du`,
+  },
+];
+
+/** The headings of every test page, each with one running example. */
+const QUESTIONS: readonly { title: string; text: string; example: string }[] = [
+  {
+    title: "What we assume",
+    text: "How the data arise, whether or not the null hypothesis is true.",
+    example: "The 20 tosses are independent, and each has the same chance of heads, $\\theta$.",
+  },
+  {
+    title: "Null hypothesis",
+    text: "The claim we suppose to be true, only to calculate the p-value.",
+    example: String.raw`The coin is fair, $H_0\colon \theta = \frac{1}{2}$.`,
+  },
+  {
+    title: "What counts as “extreme”",
+    text: "Which results count as disagreeing with $H_0$ at least as much as ours. Each test has its own rule.",
+    example: String.raw`We got $k = 15$ heads. Every count that is no more probable is at least as extreme: $k \le 5$ or $k \ge 15$.`,
+  },
+  {
+    title: "What we are calculating",
+    text: "The probability of all those results together, if $H_0$ is true.",
+    example: String.raw`$p = \sum_{k \le 5 \text{ or } k \ge 15} \binom{20}{k}\left(\frac{1}{2}\right)^{20} \approx 0.0414$`,
+  },
+];
+
 export function overview(): string {
   return `
     <div class="hero">
       <div class="crumb">Interactive statistical reference</div>
       <h1>Where does the p-value come from?</h1>
-      <p class="lede">A collection of ${tests.length} tests, organised around their probabilistic assumptions, nuisance parameters and reference distributions. Change the observations, inspect the statistic, and see the probability that defines the p-value.</p>
-      <p><a href="#two-prop" class="secondary" style="display:inline-block;text-decoration:none">Start with two coins</a></p>
+      <p class="lede">Every p-value answers the same question: <strong>if the null hypothesis were true, how probable would a result at least as extreme as ours be?</strong> What differs from test to test is what we assume, what “extreme” means, and how the probability is calculated. This site works through these for ${tests.length} tests.</p>
     </div>
-    <h2>One framework, different routes</h2>
+    <h2>Four things to know about any test</h2>
+    <p>Every test page answers them in this order. The example here is a coin that gave 15 heads in 20 tosses.</p>
     <div class="overview-framework">
-      <article><h3>Specify the null</h3><p>Choose a sampling model, define H₀, and identify which parameters remain unknown under H₀.</p></article>
-      <article><h3>Choose a statistic</h3><p>Map data to a real-valued statistic T. Define what constitutes evidence against H₀, including tail direction.</p></article>
-      <article><h3>Find the reference law</h3><p>Derive a pivot, condition on sufficient information, enumerate exchangeable assignments, or use a justified approximation.</p></article>
+      ${QUESTIONS.map(
+        ({ title, text, example }) => `
+      <article>
+        <h3>${title}</h3>
+        <p>${proseMath(text)}</p>
+        <p class="example">${proseMath(example)}</p>
+      </article>`,
+      ).join("")}
     </div>
-    <div class="formula">${displayMath(String.raw`p = P_{H_0}(T(X) \text{ is at least as extreme as } T(x_{\text{obs}}))`)}</div>
-    <p>For composite null hypotheses, this expression requires a calibration valid under the relevant nuisance parameters. Exact pivots eliminate nuisance parameters algebraically; conditional tests eliminate them probabilistically; asymptotic tests construct a parameter-free limiting law. Other valid approaches include taking a supremum over nuisance parameters. A plug-in estimate by itself does not guarantee an exact p-value.</p>
-    <div class="callout"><strong>Two-sided does not always mean “double a one-sided p-value”.</strong> Symmetric continuous references permit that simplification. Discrete or asymmetric references require an explicit ordering or allocation of tail probability. Each demo states its convention.</div>
-    <h2>Test index</h2>
-    ${overviewTable()}
-    ${groups
-      .map(
-        (group) => `
-      <section class="group">
-        <h2>${esc(group)}</h2>
+    <p><a href="#binomial">See this example in full</a>, or <a href="#two-prop">compare two coins</a> with three different tests.</p>
+    <h2>Four ways to calculate it</h2>
+    <p>The question is always the same, but the calculation is one of four kinds. The first three give the exact probability when the assumptions hold.</p>
+    ${METHODS.map(
+      ({ id, title, text, formula }) => `
+      <section class="group" id="method-${id}">
+        <h3>${title}</h3>
+        <p>${proseMath(text)}</p>
+        <div class="equation">${displayMath(formula)}</div>
         <div class="test-grid">${tests
-          .filter((test) => test.group === group)
+          .filter((test) => test.method === id)
           .map(testCard)
           .join("")}</div>
       </section>
     `,
-      )
-      .join("")}
+    ).join("")}
+    ${overviewTable()}
     <section class="section">
-      <h2>Conventions</h2>
-      <p>Unless specified otherwise, demos default to a two-sided alternative. The χ² independence test, goodness-of-fit test, likelihood-ratio test and ANOVA use their upper-tail discrepancy statistics. Graphs highlight the selected reference probability, not the probability of the null hypothesis. For discrete distributions, the observed mass is included in the p-value.</p>
-      <p class="footnote">Calculations use double-precision arithmetic; extremely small probabilities can round to zero. Continuous plot areas are illustrative, while reported probabilities are computed using distribution functions. The demos are educational, not a substitute for model checking or a full analysis workflow.</p>
+      <h2>Reading a p-value</h2>
+      <ul>
+        <li><strong>It is not the probability that ${proseMath("$H_0$")} is true.</strong> It is calculated by supposing that ${proseMath("$H_0$")} is true.</li>
+        <li><strong>Two-sided does not always mean doubling a one-sided p-value.</strong> That works when the distribution is symmetric. Otherwise a test needs its own rule for what is extreme on the other side, and each page states the rule it uses.</li>
+        <li><strong>${proseMath("$H_0$")} often leaves something unknown,</strong> such as ${proseMath(String.raw`$\sigma$`)} in a test of a mean. An exact test then uses a statistic whose distribution does not depend on it, or takes part of the data as given. Putting an estimate in its place does not by itself give an exact p-value.</li>
+      </ul>
+    </section>
+    <section class="section">
+      <h2>About the calculations</h2>
+      <p>Tests are two-sided unless you choose otherwise. The likelihood-ratio, ${proseMath(String.raw`$\chi^2$`)} independence and goodness-of-fit tests, ANOVA and the Kruskal–Wallis test have only one direction: large values of their statistic are extreme.</p>
+      <p class="footnote">Calculations use double-precision arithmetic, so extremely small probabilities can round to zero. The site is for learning; it does not replace checking a model or a full analysis.</p>
     </section>
   `;
 }
