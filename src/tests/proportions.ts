@@ -11,6 +11,7 @@ import {
   symmetricRegion,
   texBase,
   texChoose,
+  texInput,
   texNumber,
   texShort,
 } from "../core/summary.js";
@@ -89,14 +90,14 @@ export const proportionsTests = [
         v.x,
         tail,
         v.n * v.p0,
-        `Binomial(${v.n}, ${f(v.p0)})`,
+        `Binomial(${v.n}, ${v.p0})`,
         "K",
         "probability",
       );
       const { n, x } = v,
-        p0 = texNumber(v.p0),
-        heads = `${texBase(v.p0)}^{${x}}`,
-        tailsPower = `${texBase(1 - v.p0)}^{${n - x}}`,
+        p0 = texInput(v.p0),
+        heads = `${texBase(p0)}^{${x}}`,
+        tailsPower = `(1-${p0})^{${n - x}}`,
         counts = extremeCounts(r.distribution.points),
         [outcome, rule, region] = {
           two: [
@@ -176,7 +177,7 @@ export const proportionsTests = [
             "Specify the distribution of hypothetical repetitions under $H_0$",
             "The null hypothesis fixes $\\theta$ at $\\theta_0$. In every hypothetical repetition of the experiment, each of the $n$ tosses would have success probability $\\theta_0$. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.",
             String.raw`H_0\colon \theta = \theta_0 \quad \Rightarrow K \sim \mathrm{Binomial}(n,\theta_0) \quad E_0[K] = n\theta_0`,
-            String.raw`$\theta_0 = ${texNumber(v.p0)}$; $E_0[K] = ${texNumber(v.n * v.p0)}$`,
+            String.raw`$\theta_0 = ${p0}$; $E_0[K] = ${texNumber(v.n * v.p0)}$`,
           ),
           step(
             "Assign a null probability to every possible count",
@@ -823,7 +824,7 @@ export const proportionsTests = [
           nullHypothesis: block(
             "The probabilities are particular values $\\pi_1^0,\\ldots,\\pi_k^0$, chosen before seeing the data.",
             String.raw`H_0\colon \pi_i = \pi_i^0 \text{ for all } i`,
-            String.raw`(\pi_1^0,\ldots,\pi_k^0) = (${P.map(texShort).join(", ")})`,
+            String.raw`(\pi_1^0,\ldots,\pi_k^0) = (${P.map(texInput).join(", ")})`,
           ),
           extreme: block(
             "$E_i$ is the expected count of category $i$ under $H_0$. $X^2$ adds up the squared differences between the observed counts $O_i$ and these, each relative to $E_i$. Any departure from the stated probabilities tends to make $X^2$ large, so only large values count as extreme.",

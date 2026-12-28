@@ -2,7 +2,15 @@ import { exactReference, studentReference } from "../core/calibration.js";
 import { continuousTailStep, discreteTailStep, step } from "../core/derivation.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, mean, parseNumberList, ranks, sum } from "../core/statistics.js";
-import { block, share, symmetricRegion, texBase, texNumber, texShort } from "../core/summary.js";
+import {
+  block,
+  share,
+  symmetricRegion,
+  texBase,
+  texInput,
+  texNumber,
+  texShort,
+} from "../core/summary.js";
 import { areaStep, countingStep, discreteRegion, studentCurve } from "./summaries.js";
 export const associationTests = [
   defineTest({
@@ -54,6 +62,11 @@ export const associationTests = [
         Math.abs(rho) < 1 - 1e-14,
         "Perfect correlation gives an undefined finite t-statistic.",
       );
+      // Near ±1, retain a few significant digits in the gap to the boundary.
+      // Otherwise the displayed t formula can divide by zero.
+      const places = 2 - Math.floor(Math.log10(1 - Math.abs(rho)));
+      const correlation = places > 6 ? String(Number(rho.toFixed(places))) : texNumber(rho);
+      const shortCorrelation = places > 3 ? correlation : texShort(rho);
       const r = studentReference(rho * Math.sqrt((n - 2) / (1 - rho * rho)), n - 2, tail);
       const { closeness, region, regionValue, area, areaValue } = symmetricRegion(
         r.statistic,
@@ -79,7 +92,7 @@ export const associationTests = [
           extreme: block(
             `$T$ is an increasing function of the sample correlation $r$, so a larger $|T|$ is the same as a larger $|r|$. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
             String.raw`T = r\sqrt{\frac{n-2}{1-r^2}} \quad ${region}`,
-            String.raw`r = ${texShort(rho)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+            String.raw`r \approx ${shortCorrelation} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
           ),
           calculation: [
             block(
@@ -104,13 +117,13 @@ export const associationTests = [
             "Use a scale-free estimate of association",
             "The correlation standardises the covariance by both variable scales. The least-squares slope equals $S_{xy}/S_{xx}$, and under the bivariate normal model its population value is $\\rho\\sigma_Y/\\sigma_X$. Thus testing $\\rho=0$ can use the exact conditional normal regression slope test.",
             String.raw`r = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}} \quad \hat{\beta} = \frac{S_{xy}}{S_{xx}} \quad H_0\colon \rho=0 \Leftrightarrow \beta=0`,
-            String.raw`$r = \frac{${texNumber(XY)}}{\sqrt{${texNumber(XX)} \times ${texNumber(YY)}}} = ${texNumber(rho)}$`,
+            String.raw`$r = \frac{${texNumber(XY)}}{\sqrt{${texNumber(XX)} \times ${texNumber(YY)}}} \approx ${correlation}$`,
           ),
           step(
             "Express the slope's $t$ pivot directly in terms of correlation",
             "Conditional on $X$, the slope estimate is normal under the null, independent of the scaled chi-square residual sum of squares with $n-2$ degrees of freedom (intercept and slope fitted). Studentising cancels the unknown residual variance. Substituting $\\mathrm{SSE} = S_{yy}(1-r^2)$ simplifies the slope $t$ statistic to the formula in $r$.",
             String.raw`\mathrm{SSE} = S_{yy}(1-r^2) \quad T = \frac{\hat{\beta}}{\sqrt{\frac{\mathrm{SSE}}{(n-2)S_{xx}}}} = r\sqrt{\frac{n-2}{1-r^2}} \sim t_{n-2}`,
-            String.raw`$t = ${texNumber(rho)}\sqrt{\frac{${n}-2}{1-${texBase(rho)}^2}} = ${texNumber(r.statistic)}$; df = ${n - 2}`,
+            String.raw`$t \approx ${correlation}\sqrt{\frac{${n}-2}{1-${texBase(correlation)}^2}} \approx ${texNumber(r.statistic)}$; df = ${n - 2}`,
           ),
           continuousTailStep(r, { variable: "T", observed: "t" }),
         ],
@@ -312,7 +325,7 @@ export const associationTests = [
         String.raw`f_{\nu}`,
         `f_{${n - 2}}`,
       );
-      const slope = texNumber(v.beta);
+      const slope = texInput(v.beta);
       return {
         ...r,
         summary: {
@@ -367,7 +380,7 @@ export const associationTests = [
             "Cancel the nuisance variance using a $t$ pivot",
             "Under $\\beta=\\beta_0$, subtract the hypothesised slope and divide by the estimated standard error. The ratio equals a standard normal divided by the square root of an independent chi-square per degree of freedom. This gives the exact $t$ reference in the Gaussian model.",
             String.raw`Z = \frac{\hat{\beta}-\beta_0}{\sigma/\sqrt{S_{xx}}} \quad T = \frac{\hat{\beta}-\beta_0}{\hat{\mathrm{SE}}(\hat{\beta})} = \frac{Z}{\sqrt{V/(n-2)}} \sim t_{n-2}`,
-            String.raw`$t = \frac{${texNumber(b)}-${texBase(v.beta)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$; df = ${n - 2}`,
+            String.raw`$t = \frac{${texNumber(b)}-${texBase(slope)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$; df = ${n - 2}`,
           ),
           continuousTailStep(r, { variable: "T", observed: "t" }),
         ],

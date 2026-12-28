@@ -46,8 +46,9 @@ export function selectDiscreteTail(
   centre: number,
   ordering: TwoSidedOrdering = "distance",
 ): { pValue: number; points: SelectedMass[] } {
-  // Relative to the support, so that data in very small or large units behave alike.
-  const tolerance = 1e-9 * Math.max(...points.map((point) => Math.abs(point.x)));
+  // Allow for roundoff from summing up to 16 observations in a permutation.
+  // A wider tolerance can count genuinely different assignments as ties.
+  const tolerance = 64 * Number.EPSILON * Math.max(...points.map((point) => Math.abs(point.x)));
   const obs = points.find((point) => Math.abs(point.x - observed) <= tolerance);
   const isTail = (point: ProbabilityMass): boolean => {
     if (tail === "less") return point.x <= observed + tolerance;

@@ -36,8 +36,9 @@ export function signedRankDistribution(ranks) {
         .sort((a, b) => a.x - b.x);
 }
 export function selectDiscreteTail(points, observed, tail, centre, ordering = "distance") {
-    // Relative to the support, so that data in very small or large units behave alike.
-    const tolerance = 1e-9 * Math.max(...points.map((point) => Math.abs(point.x)));
+    // Allow for roundoff from summing up to 16 observations in a permutation.
+    // A wider tolerance can count genuinely different assignments as ties.
+    const tolerance = 64 * Number.EPSILON * Math.max(...points.map((point) => Math.abs(point.x)));
     const obs = points.find((point) => Math.abs(point.x - observed) <= tolerance);
     const isTail = (point) => {
         if (tail === "less")

@@ -2,7 +2,7 @@ import { exactReference, studentReference } from "../core/calibration.js";
 import { continuousTailStep, discreteTailStep, step } from "../core/derivation.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, mean, parseNumberList, ranks, sum } from "../core/statistics.js";
-import { block, share, symmetricRegion, texBase, texNumber, texShort } from "../core/summary.js";
+import { block, share, symmetricRegion, texBase, texInput, texNumber, texShort, } from "../core/summary.js";
 import { areaStep, countingStep, discreteRegion, studentCurve } from "./summaries.js";
 export const associationTests = [
     defineTest({
@@ -43,6 +43,11 @@ export const associationTests = [
             check(XX > 0 && YY > 0, "Both variables need nonzero variance.");
             const rho = XY / Math.sqrt(XX * YY);
             check(Math.abs(rho) < 1 - 1e-14, "Perfect correlation gives an undefined finite t-statistic.");
+            // Near ±1, retain a few significant digits in the gap to the boundary.
+            // Otherwise the displayed t formula can divide by zero.
+            const places = 2 - Math.floor(Math.log10(1 - Math.abs(rho)));
+            const correlation = places > 6 ? String(Number(rho.toFixed(places))) : texNumber(rho);
+            const shortCorrelation = places > 3 ? correlation : texShort(rho);
             const r = studentReference(rho * Math.sqrt((n - 2) / (1 - rho * rho)), n - 2, tail);
             const { closeness, region, regionValue, area, areaValue } = symmetricRegion(r.statistic, tail, "T", String.raw `t_{\text{obs}}`, String.raw `f_{\nu}`, `f_{${n - 2}}`);
             return {
@@ -51,7 +56,7 @@ export const associationTests = [
                     reading: `If the true correlation were 0, ${share(r.pValue)} of samples of this many pairs would give a $t$ ${closeness}.`,
                     assumptions: block("The $n$ pairs $(X_i,Y_i)$ are independent draws from a bivariate normal distribution with correlation $\\rho$. Its means and variances are unknown.", undefined, `n = ${n}`),
                     nullHypothesis: block("The correlation is 0. For a bivariate normal distribution, this is the same as saying that $X$ and $Y$ are independent.", String.raw `H_0\colon \rho = 0`),
-                    extreme: block(`$T$ is an increasing function of the sample correlation $r$, so a larger $|T|$ is the same as a larger $|r|$. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = r\sqrt{\frac{n-2}{1-r^2}} \quad ${region}`, String.raw `r = ${texShort(rho)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
+                    extreme: block(`$T$ is an increasing function of the sample correlation $r$, so a larger $|T|$ is the same as a larger $|r|$. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = r\sqrt{\frac{n-2}{1-r^2}} \quad ${region}`, String.raw `r \approx ${shortCorrelation} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that a new sample drawn under $H_0$ is extreme. Under $H_0$ all the values are independent, so the density of a whole sample is the product of the normal densities $f_X$ and $f_Y$. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} \prod_i f_X(x_i)\,f_Y(y_i)\,dx_1 \ldots dy_n`),
                         studentCurve("Only $T$ decides whether a sample is extreme, so we first collect the samples with the same $T$. This leaves the density of $T$ alone: the $t$ distribution with $\\nu = n-2$ degrees of freedom, the curve in the plot. It is the same whatever the means and variances are.", n - 2),
@@ -60,8 +65,8 @@ export const associationTests = [
                 },
                 steps: [
                     step("Remove the unknown locations and form cross-products", "Under the bivariate normal model, zero correlation is equivalent to a zero slope in the conditional linear regression of $Y$ on $X$. Centring removes the intercept, and the cross-products measure variances and joint linear fluctuation. They are sufficient for the observed slope and its standard error.", String.raw `S_{xx} = \sum_i (X_i-\bar{X})^2 \quad S_{yy} = \sum_i (Y_i-\bar{Y})^2 \quad S_{xy} = \sum_i (X_i-\bar{X})(Y_i-\bar{Y})`, `$S_{xx} = ${texNumber(XX)}$, $S_{yy} = ${texNumber(YY)}$, $S_{xy} = ${texNumber(XY)}$`),
-                    step("Use a scale-free estimate of association", "The correlation standardises the covariance by both variable scales. The least-squares slope equals $S_{xy}/S_{xx}$, and under the bivariate normal model its population value is $\\rho\\sigma_Y/\\sigma_X$. Thus testing $\\rho=0$ can use the exact conditional normal regression slope test.", String.raw `r = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}} \quad \hat{\beta} = \frac{S_{xy}}{S_{xx}} \quad H_0\colon \rho=0 \Leftrightarrow \beta=0`, String.raw `$r = \frac{${texNumber(XY)}}{\sqrt{${texNumber(XX)} \times ${texNumber(YY)}}} = ${texNumber(rho)}$`),
-                    step("Express the slope's $t$ pivot directly in terms of correlation", "Conditional on $X$, the slope estimate is normal under the null, independent of the scaled chi-square residual sum of squares with $n-2$ degrees of freedom (intercept and slope fitted). Studentising cancels the unknown residual variance. Substituting $\\mathrm{SSE} = S_{yy}(1-r^2)$ simplifies the slope $t$ statistic to the formula in $r$.", String.raw `\mathrm{SSE} = S_{yy}(1-r^2) \quad T = \frac{\hat{\beta}}{\sqrt{\frac{\mathrm{SSE}}{(n-2)S_{xx}}}} = r\sqrt{\frac{n-2}{1-r^2}} \sim t_{n-2}`, String.raw `$t = ${texNumber(rho)}\sqrt{\frac{${n}-2}{1-${texBase(rho)}^2}} = ${texNumber(r.statistic)}$; df = ${n - 2}`),
+                    step("Use a scale-free estimate of association", "The correlation standardises the covariance by both variable scales. The least-squares slope equals $S_{xy}/S_{xx}$, and under the bivariate normal model its population value is $\\rho\\sigma_Y/\\sigma_X$. Thus testing $\\rho=0$ can use the exact conditional normal regression slope test.", String.raw `r = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}} \quad \hat{\beta} = \frac{S_{xy}}{S_{xx}} \quad H_0\colon \rho=0 \Leftrightarrow \beta=0`, String.raw `$r = \frac{${texNumber(XY)}}{\sqrt{${texNumber(XX)} \times ${texNumber(YY)}}} \approx ${correlation}$`),
+                    step("Express the slope's $t$ pivot directly in terms of correlation", "Conditional on $X$, the slope estimate is normal under the null, independent of the scaled chi-square residual sum of squares with $n-2$ degrees of freedom (intercept and slope fitted). Studentising cancels the unknown residual variance. Substituting $\\mathrm{SSE} = S_{yy}(1-r^2)$ simplifies the slope $t$ statistic to the formula in $r$.", String.raw `\mathrm{SSE} = S_{yy}(1-r^2) \quad T = \frac{\hat{\beta}}{\sqrt{\frac{\mathrm{SSE}}{(n-2)S_{xx}}}} = r\sqrt{\frac{n-2}{1-r^2}} \sim t_{n-2}`, String.raw `$t \approx ${correlation}\sqrt{\frac{${n}-2}{1-${texBase(correlation)}^2}} \approx ${texNumber(r.statistic)}$; df = ${n - 2}`),
                     continuousTailStep(r, { variable: "T", observed: "t" }),
                 ],
             };
@@ -189,7 +194,7 @@ export const associationTests = [
             check(sse > 1e-28 * sum(y.map((z) => z * z)), "Residual variance must be positive.");
             const se = Math.sqrt(sse / (n - 2) / xx), r = studentReference((b - v.beta) / se, n - 2, tail);
             const { closeness, region, regionValue, area, areaValue } = symmetricRegion(r.statistic, tail, "T", String.raw `t_{\text{obs}}`, String.raw `f_{\nu}`, `f_{${n - 2}}`);
-            const slope = texNumber(v.beta);
+            const slope = texInput(v.beta);
             return {
                 ...r,
                 summary: {
@@ -207,7 +212,7 @@ export const associationTests = [
                     step("Obtain the least-squares slope and its null sampling model", "In a Gaussian linear regression with fixed predictor values, the least-squares fit is the maximum-likelihood fit of the intercept and slope. The slope is a linear combination of independent normal errors, so conditional on $X$ its distribution under $H_0$ is normal with centre $\\beta_0$ and variance $\\sigma^2/S_{xx}$.", String.raw `S_{xx} = \sum_i (X_i-\bar{X})^2 \quad S_{xy} = \sum_i (X_i-\bar{X})(Y_i-\bar{Y}) \\ \hat{\beta} = \frac{S_{xy}}{S_{xx}} \quad \hat{\alpha} = \bar{Y}-\hat{\beta}\bar{X} \quad \hat{\beta} \mid X \sim N\left(\beta_0,\frac{\sigma^2}{S_{xx}}\right) \text{ under } H_0`, String.raw `$\hat{\alpha} = ${texNumber(a)}$, $\hat{\beta} = ${texNumber(b)}$`),
                     step("Obtain an independent estimate of the nuisance variance", "The residuals are the projection of the response onto the subspace orthogonal to the fitted intercept and slope. With independent normal homoscedastic errors, the residual sum of squares divided by $\\sigma^2$ is independent of the fitted coefficients and chi-square with $n-2$ degrees of freedom.", String.raw `\mathrm{SSE} = \sum_i (Y_i-\hat{\alpha}-\hat{\beta}X_i)^2 \quad S^2 = \frac{\mathrm{SSE}}{n-2} \\ V = \frac{\mathrm{SSE}}{\sigma^2} \sim \chi^2_{n-2} \quad V \perp \hat{\beta}`, String.raw `$\mathrm{SSE} = ${texNumber(sse)}$; $s^2 = ${texNumber(sse / (n - 2))}$`),
                     step("Estimate how much the fitted slope fluctuates", "The conditional standard deviation of the slope is $\\sigma/\\sqrt{S_{xx}}$. Replacing $\\sigma$ with the residual standard deviation $S$ makes this observable. Greater spread in $X$ increases information about the slope, while greater residual noise makes the slope estimate less precise.", String.raw `\mathrm{SD}(\hat{\beta} \mid X) = \frac{\sigma}{\sqrt{S_{xx}}} \quad \hat{\mathrm{SE}}(\hat{\beta}) = \frac{S}{\sqrt{S_{xx}}}`, String.raw `$\mathrm{SE}(\hat{\beta}) = \sqrt{\frac{${texNumber(sse)}/(${n}-2)}{${texNumber(xx)}}} = ${texNumber(se)}$`),
-                    step("Cancel the nuisance variance using a $t$ pivot", "Under $\\beta=\\beta_0$, subtract the hypothesised slope and divide by the estimated standard error. The ratio equals a standard normal divided by the square root of an independent chi-square per degree of freedom. This gives the exact $t$ reference in the Gaussian model.", String.raw `Z = \frac{\hat{\beta}-\beta_0}{\sigma/\sqrt{S_{xx}}} \quad T = \frac{\hat{\beta}-\beta_0}{\hat{\mathrm{SE}}(\hat{\beta})} = \frac{Z}{\sqrt{V/(n-2)}} \sim t_{n-2}`, String.raw `$t = \frac{${texNumber(b)}-${texBase(v.beta)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$; df = ${n - 2}`),
+                    step("Cancel the nuisance variance using a $t$ pivot", "Under $\\beta=\\beta_0$, subtract the hypothesised slope and divide by the estimated standard error. The ratio equals a standard normal divided by the square root of an independent chi-square per degree of freedom. This gives the exact $t$ reference in the Gaussian model.", String.raw `Z = \frac{\hat{\beta}-\beta_0}{\sigma/\sqrt{S_{xx}}} \quad T = \frac{\hat{\beta}-\beta_0}{\hat{\mathrm{SE}}(\hat{\beta})} = \frac{Z}{\sqrt{V/(n-2)}} \sim t_{n-2}`, String.raw `$t = \frac{${texNumber(b)}-${texBase(slope)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$; df = ${n - 2}`),
                     continuousTailStep(r, { variable: "T", observed: "t" }),
                 ],
             };

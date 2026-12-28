@@ -223,3 +223,38 @@ test("assumptions and the null hypothesis are stated separately", () => {
     assert.match(nullHypothesis.formula, /^H_0\\colon /, definition.id);
   }
 });
+
+test("summaries retain the null parameters used in the calculation", () => {
+  const gof = run("gof", { counts: "10000000,10000000", probs: "0.5004,0.4996" }, "two");
+  assert.ok(gof.statistic > 12);
+  assert.ok(gof.summary.nullHypothesis.value.endsWith("(0.5004, 0.4996)"));
+
+  const coin = run("binomial", { n: "500", x: "499", p0: "0.9999999" }, "two");
+  assert.equal(coin.distribution.name, "Binomial(500, 0.9999999)");
+  assert.ok(coin.summary.nullHypothesis.value.endsWith("0.9999999"));
+  assert.ok(coin.summary.calculation[0].value.includes("0.9999999^{499}"));
+  assert.ok(coin.steps[1].value.includes("0.9999999"));
+
+  for (const [id, key] of [
+    ["one-z", "mu"],
+    ["one-t", "mu"],
+    ["paired", "mu"],
+    ["variance", "sigma"],
+    ["regression", "beta"],
+  ]) {
+    const result = run(id, { [key]: "1.0000001" }, "two");
+    assert.ok(result.summary.nullHypothesis.value.endsWith("1.0000001"), id);
+  }
+});
+
+test("near-perfect correlations stay inside the range of the t transformation", () => {
+  for (const sign of [1, -1]) {
+    const x = [1, 2, 3, 4, 5];
+    const y = [1, 2, 3, 4, 5.001].map((v) => sign * v);
+    const result = run("pearson-r", { x: x.join(), y: y.join() }, "two");
+    const r = Number(result.summary.extreme.value.match(/r .*?(-?0\.\d+)/)[1]);
+    const t = r * Math.sqrt((x.length - 2) / (1 - r ** 2));
+    assert.ok(Math.abs(t / result.statistic - 1) < 0.01);
+    assert.doesNotMatch(result.steps[2].value, /1-(?:1|\(-1\))\^2/);
+  }
+});

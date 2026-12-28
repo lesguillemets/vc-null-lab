@@ -137,13 +137,23 @@ test("the permutation p-value does not depend on the units or origin of the data
   const definition = getTest("permutation");
   const a = [4, 6, 7, 8, 10];
   const b = [2, 4, 4, 5, 7];
-  const p = (transform, tail) =>
-    definition.calculate({ a: a.map(transform).join(","), b: b.map(transform).join(",") }, tail)
-      .pValue;
+  const run = (transform, tail) =>
+    definition.calculate({ a: a.map(transform).join(","), b: b.map(transform).join(",") }, tail);
   for (const tail of ["two", "greater", "less"]) {
-    const expected = p((x) => x, tail);
+    const expected = run((x) => x, tail);
     for (const transform of [(x) => `${x}e-9`, (x) => `${x}e6`, (x) => 1000000 + x / 1000]) {
-      assert.ok(Math.abs(p(transform, tail) - expected) < 1e-12, `${tail}`);
+      const result = run(transform, tail);
+      close(result.pValue, expected.pValue);
+      assert.equal(result.distribution.points.length, expected.distribution.points.length);
     }
   }
+});
+
+test("large mean differences do not turn nearby permutations into ties", () => {
+  const a = "900000000,900000000,900000000,1";
+  const b = "-900000000,-900000000,-900000000,0";
+  // Only the four largest values maximise T. Swapping 1 and 0 lowers T by 0.5.
+  close(calculate("permutation", { a, b }, "two").pValue, 2 / 70);
+  close(calculate("permutation", { a, b }, "greater").pValue, 1 / 70);
+  close(calculate("permutation", { a: b, b: a }, "less").pValue, 1 / 70);
 });

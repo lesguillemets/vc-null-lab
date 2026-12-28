@@ -22,7 +22,15 @@ import {
   sum,
   variance,
 } from "../core/statistics.js";
-import { block, share, symmetricRegion, texBase, texNumber, texShort } from "../core/summary.js";
+import {
+  block,
+  share,
+  symmetricRegion,
+  texBase,
+  texInput,
+  texNumber,
+  texShort,
+} from "../core/summary.js";
 import { threeGroupFields, twoSampleFields } from "./shared.js";
 import { areaStep, chiSquareCurve, equalTailedRegion, fCurve, studentCurve } from "./summaries.js";
 export const meansTests = [
@@ -71,7 +79,7 @@ export const meansTests = [
         String.raw`\varphi`,
         String.raw`\varphi`,
       );
-      const mu = texNumber(v.mu);
+      const mu = texInput(v.mu);
       return {
         ...r,
         summary: {
@@ -79,7 +87,7 @@ export const meansTests = [
           assumptions: block(
             "The $n$ observations are independent draws from one normal distribution with mean $\\mu$. Its standard deviation $\\sigma$ is known in advance, not estimated from this sample.",
             undefined,
-            String.raw`n = ${v.n} \quad \sigma = ${texNumber(v.sigma)}`,
+            String.raw`n = ${v.n} \quad \sigma = ${texInput(v.sigma)}`,
           ),
           nullHypothesis: block(
             "The mean is a particular value, $\\mu_0$.",
@@ -108,19 +116,19 @@ export const meansTests = [
             "Derive the law of the sample mean assuming $H_0$",
             "Independent normal observations have a normally distributed mean. Setting the population mean to $\\mu_0$ determines the centre of hypothetical repeated sample means. The population standard deviation $\\sigma$ is known, so this sampling law contains no unknown nuisance parameter.",
             String.raw`X_i \sim N(\mu,\sigma^2) \quad H_0\colon \mu=\mu_0 \\ \bar{X} \sim N\left(\mu_0,\frac{\sigma^2}{n}\right) \text{ under } H_0`,
-            String.raw`$\mu_0 = ${texNumber(v.mu)}$`,
+            String.raw`$\mu_0 = ${mu}$`,
           ),
           step(
             "Determine the natural scale of null fluctuations",
             "A mean averages independent observations. Its variance is $\\sigma^2/n$, not $\\sigma^2$. Taking the square root tells us the typical change in the sample mean from one null repetition to another.",
             String.raw`\mathrm{Var}_0(\bar{X}) = \frac{1}{n^2}\sum_i \sigma^2 = \frac{\sigma^2}{n} \\ \mathrm{SD}_0(\bar{X}) = \frac{\sigma}{\sqrt{n}}`,
-            String.raw`$\frac{\sigma}{\sqrt{n}} = \frac{${texNumber(v.sigma)}}{\sqrt{${v.n}}} = ${texNumber(se)}$`,
+            String.raw`$\frac{\sigma}{\sqrt{n}} = \frac{${texInput(v.sigma)}}{\sqrt{${v.n}}} = ${texNumber(se)}$`,
           ),
           step(
             "Transform that sampling law into a standard normal",
             "Subtract the null centre and divide by the known null standard deviation. This removes the units and $\\sigma$ from the reference law. Normality is preserved under an affine transform, so the result is exactly standard normal in the stated model.",
             String.raw`Z = \frac{\bar{X}-\mu_0}{\sigma/\sqrt{n}} \sim N(0,1) \text{ under } H_0`,
-            String.raw`$z = \frac{${texNumber(v.m)}-${texBase(v.mu)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$`,
+            String.raw`$z = \frac{${texInput(v.m)}-${texBase(mu)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$`,
           ),
           continuousTailStep(r, { variable: "Z", observed: "z" }),
         ],
@@ -167,7 +175,7 @@ export const meansTests = [
       check(s > 0, "The sample variance must be positive.");
       const se = s / Math.sqrt(n),
         r = studentReference((m - v.mu) / se, n - 1, tail);
-      const mu = texNumber(v.mu),
+      const mu = texInput(v.mu),
         { closeness, region, regionValue, area, areaValue } = symmetricRegion(
           r.statistic,
           tail,
@@ -229,7 +237,7 @@ export const meansTests = [
             "Eliminate the nuisance parameter through a pivot",
             "Divide the standard normal variable $Z$ by the square root of the independent chi-square variable $V$ divided by its degrees of freedom. $\\sigma$ cancels exactly. This ratio is the definition of Student’s $t$ law; the $n-1$ degrees of freedom come from estimating the sample mean in the residual sum of squares.",
             String.raw`T = \frac{\bar{X}-\mu_0}{S/\sqrt{n}} = \frac{Z}{\sqrt{V/(n-1)}} \sim t_{n-1}`,
-            String.raw`$t = \frac{${texNumber(m)}-${texBase(v.mu)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$`,
+            String.raw`$t = \frac{${texNumber(m)}-${texBase(mu)}}{${texNumber(se)}} = ${texNumber(r.statistic)}$`,
           ),
           continuousTailStep(r, { variable: "T", observed: "t" }),
         ],
@@ -288,7 +296,7 @@ export const meansTests = [
         String.raw`f_{\nu}`,
         `f_{${n - 1}}`,
       );
-      const delta = texNumber(v.mu);
+      const delta = texInput(v.mu);
       return {
         ...r,
         summary: {
@@ -337,7 +345,7 @@ export const meansTests = [
             "Studentise the mean change to cancel unknown variance",
             "Using the estimated scale $S_D/\\sqrt{n}$ in the denominator and dividing the independent normal by its chi-square scale gives a parameter-free $t$ pivot. The degrees of freedom are based on the number of pairs.",
             String.raw`T = \frac{\bar{D}-\delta_0}{S_D/\sqrt{n}} = \frac{Z}{\sqrt{V/(n-1)}} \sim t_{n-1}`,
-            String.raw`$t = \frac{${texNumber(m)}-${texBase(v.mu)}}{${texNumber(s)}/\sqrt{${n}}} = ${texNumber(r.statistic)}$; df = ${n - 1}`,
+            String.raw`$t = \frac{${texNumber(m)}-${texBase(delta)}}{${texNumber(s)}/\sqrt{${n}}} = ${texNumber(r.statistic)}$; df = ${n - 1}`,
           ),
           continuousTailStep(r, { variable: "T", observed: "t" }),
         ],
@@ -627,7 +635,7 @@ export const meansTests = [
           cuts,
         },
         summary: {
-          reading: `If the true standard deviation were $${texNumber(v.sigma)}$, ${share(pValue)} of samples of this size would give a $Q$ ${closeness}.`,
+          reading: `If the true standard deviation were $${texInput(v.sigma)}$, ${share(pValue)} of samples of this size would give a $Q$ ${closeness}.`,
           assumptions: block(
             "The $n$ observations are independent draws from one normal distribution. Its mean $\\mu$ and its standard deviation $\\sigma$ are both unknown. Normality matters here even for large samples.",
             undefined,
@@ -636,7 +644,7 @@ export const meansTests = [
           nullHypothesis: block(
             "The standard deviation is a particular value, $\\sigma_0$. Nothing is said about $\\mu$.",
             String.raw`H_0\colon \sigma = \sigma_0`,
-            String.raw`\sigma_0 = ${texNumber(v.sigma)}`,
+            String.raw`\sigma_0 = ${texInput(v.sigma)}`,
           ),
           extreme: block(
             `$Q$ is the sum of squared deviations from the sample mean, in units of $\\sigma_0^2$. ${rule}`,

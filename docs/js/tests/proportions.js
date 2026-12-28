@@ -3,7 +3,7 @@ import { continuousTailStep, discreteTailStep, step } from "../core/derivation.j
 import { binomialMass, hypergeometricMass } from "../core/distributions.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, parseNumberList, sum } from "../core/statistics.js";
-import { block, extremeCounts, share, symmetricRegion, texBase, texChoose, texNumber, texShort, } from "../core/summary.js";
+import { block, extremeCounts, share, symmetricRegion, texBase, texChoose, texInput, texNumber, texShort, } from "../core/summary.js";
 import { areaStep, chiSquareCurve, discreteRegion, fairCoinSteps } from "./summaries.js";
 const coinFields = [
     numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
@@ -59,8 +59,8 @@ export const proportionsTests = [
                 x: k,
                 p: binomialMass(v.n, k, v.p0),
             }));
-            const r = exactReference(pts, v.x, tail, v.n * v.p0, `Binomial(${v.n}, ${f(v.p0)})`, "K", "probability");
-            const { n, x } = v, p0 = texNumber(v.p0), heads = `${texBase(v.p0)}^{${x}}`, tailsPower = `${texBase(1 - v.p0)}^{${n - x}}`, counts = extremeCounts(r.distribution.points), [outcome, rule, region] = {
+            const r = exactReference(pts, v.x, tail, v.n * v.p0, `Binomial(${v.n}, ${v.p0})`, "K", "probability");
+            const { n, x } = v, p0 = texInput(v.p0), heads = `${texBase(p0)}^{${x}}`, tailsPower = `(1-${p0})^{${n - x}}`, counts = extremeCounts(r.distribution.points), [outcome, rule, region] = {
                 two: [
                     `a number of heads no more likely than ours, ${x},`,
                     "A count is at least as extreme if it is <strong>no more probable</strong> than the observed one. This ranks counts by their probability, not by how far they are from the expected count.",
@@ -98,7 +98,7 @@ export const proportionsTests = [
                 },
                 steps: [
                     step("Choose a statistic whose sampling law is known", "Independent Bernoulli trials have only two outcomes. The likelihood depends on the sample through the number of successes, so the count contains all the information about $\\theta$. Its proportion is the unrestricted MLE, but it is the count $K$ that we will compare with its distribution under $H_0$.", String.raw `K = \sum_{i=1}^n X_i \quad \hat{\theta} = \frac{K}{n}`, String.raw `$\hat{\theta} = \frac{${v.x}}{${v.n}} = ${texNumber(v.x / v.n)}$`),
-                    step("Specify the distribution of hypothetical repetitions under $H_0$", "The null hypothesis fixes $\\theta$ at $\\theta_0$. In every hypothetical repetition of the experiment, each of the $n$ tosses would have success probability $\\theta_0$. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.", String.raw `H_0\colon \theta = \theta_0 \quad \Rightarrow K \sim \mathrm{Binomial}(n,\theta_0) \quad E_0[K] = n\theta_0`, String.raw `$\theta_0 = ${texNumber(v.p0)}$; $E_0[K] = ${texNumber(v.n * v.p0)}$`),
+                    step("Specify the distribution of hypothetical repetitions under $H_0$", "The null hypothesis fixes $\\theta$ at $\\theta_0$. In every hypothetical repetition of the experiment, each of the $n$ tosses would have success probability $\\theta_0$. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.", String.raw `H_0\colon \theta = \theta_0 \quad \Rightarrow K \sim \mathrm{Binomial}(n,\theta_0) \quad E_0[K] = n\theta_0`, String.raw `$\theta_0 = ${p0}$; $E_0[K] = ${texNumber(v.n * v.p0)}$`),
                     step("Assign a null probability to every possible count", "A given sequence containing $k$ successes has probability $\\theta_0^k(1-\\theta_0)^{n-k}$. There are $\\binom{n}{k}$ such sequences. Adding their probabilities gives the probability mass of the count, including the observed count; we need the entire mass function to ask which outcomes are at least as extreme.", String.raw `m_0(k) = \binom{n}{k}\,\theta_0^k(1-\theta_0)^{n-k} \quad k = 0,\ldots,n`, String.raw `$P_0(K=${x}) = \binom{${n}}{${x}} \times ${heads} \times ${tailsPower} \approx ${texNumber(pts[x].p)}$`),
                     discreteTailStep(r, { variable: "K", point: "k", ordering: "probability" }),
                 ],
@@ -478,7 +478,7 @@ export const proportionsTests = [
                 summary: {
                     reading: `If the stated probabilities were right, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
                     assumptions: block("$N$ independent observations each fall into one of $k$ categories, into category $i$ with probability $\\pi_i$. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `N = ${N} \quad k = ${O.length}`),
-                    nullHypothesis: block("The probabilities are particular values $\\pi_1^0,\\ldots,\\pi_k^0$, chosen before seeing the data.", String.raw `H_0\colon \pi_i = \pi_i^0 \text{ for all } i`, String.raw `(\pi_1^0,\ldots,\pi_k^0) = (${P.map(texShort).join(", ")})`),
+                    nullHypothesis: block("The probabilities are particular values $\\pi_1^0,\\ldots,\\pi_k^0$, chosen before seeing the data.", String.raw `H_0\colon \pi_i = \pi_i^0 \text{ for all } i`, String.raw `(\pi_1^0,\ldots,\pi_k^0) = (${P.map(texInput).join(", ")})`),
                     extreme: block("$E_i$ is the expected count of category $i$ under $H_0$. $X^2$ adds up the squared differences between the observed counts $O_i$ and these, each relative to $E_i$. Any departure from the stated probabilities tends to make $X^2$ large, so only large values count as extreme.", String.raw `E_i = N\pi_i^0 \quad X^2 = \sum_i \frac{(O_i-E_i)^2}{E_i} \quad X^2 \ge x^2_{\text{obs}}`, String.raw `x^2_{\text{obs}} = ${observed}`),
                     calculation: [
                         block("The probability we want is a sum over all sets of counts with total $N$ that are extreme. Each has a multinomial probability: the number of ways to place the observations in the categories, times the probability of one such placement.", String.raw `P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme counts}} \frac{N!}{\prod_i O_i!} \prod_i (\pi_i^0)^{O_i}`),

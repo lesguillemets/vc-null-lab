@@ -3,16 +3,19 @@ import { logChoose } from "./distributions.js";
 import { formatNumber } from "./statistics.js";
 export const block = (text, formula, value, detail) => ({ text, formula, value, detail });
 /** A number as TeX, with powers of ten written out. */
-export function texNumber(x) {
-    const [digits, exponent] = formatNumber(x).split("e");
+function texDecimal(value) {
+    const [digits, exponent] = value.split("e");
     return exponent === undefined
         ? digits
         : String.raw `${Number(digits)} \times 10^{${Number(exponent)}}`;
 }
+/** Preserve the entered parameter. Rounding it can change the null hypothesis. */
+export const texInput = (x) => texDecimal(String(x));
+export const texNumber = (x) => texDecimal(formatNumber(x));
 /** Three significant digits, for running text. */
 export const texShort = (x) => texNumber(Number(x.toPrecision(3)));
-/** `p = 0.0194`, or `p \approx 0` when the probability underflows. */
-export const texPValue = (p) => p === 0 ? String.raw `p \approx 0` : `p = ${texShort(p)}`;
+/** A rounded probability can look exact, particularly near 1. */
+export const texPValue = (p) => p === 1 ? "p = 1" : String.raw `p \approx ${texShort(p)}`;
 /** A probability as an everyday share, such as "about 24%". */
 export function share(p) {
     if (p > 1 - 1e-9)
@@ -44,9 +47,9 @@ export function texChoose(n, k) {
     return String.raw `\binom{${n}}{${k}} ${count < 1e9 ? `= ${Math.round(count)}` : String.raw `\approx ${texNumber(count)}`}`;
 }
 /** A number as the base of a power or after a minus sign. */
-export function texBase(x) {
-    const tex = texNumber(x);
-    return x < 0 || tex.includes("times") ? `(${tex})` : tex;
+export function texBase(value) {
+    const tex = typeof value === "number" ? texNumber(value) : value;
+    return tex.startsWith("-") || tex.includes("times") ? `(${tex})` : tex;
 }
 /** The extreme region of a statistic with a symmetric continuous reference, and the area over it. */
 export function symmetricRegion(statistic, tail, variable, observed, density, densityValue = density) {
