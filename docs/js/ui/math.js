@@ -210,6 +210,8 @@ class Parser {
                 return { html: mo("|", ' lspace="0.28em" rspace="0.28em" stretchy="false"'), kind: "op" };
             case "sum":
                 return { html: mo("∑"), kind: "op", limits: true };
+            case "prod":
+                return { html: mo("∏"), kind: "op", limits: true };
             case "int":
                 return { html: mo("∫"), kind: "op" };
             case "frac":

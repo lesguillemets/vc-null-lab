@@ -2,6 +2,8 @@ import { exactReference, studentReference } from "../core/calibration.js";
 import { continuousTailStep, discreteTailStep, step } from "../core/derivation.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, mean, parseNumberList, ranks, sum } from "../core/statistics.js";
+import { block, share, symmetricRegion, texNumber, texShort } from "../core/summary.js";
+import { areaStep, countingStep, discreteRegion, studentCurve } from "./summaries.js";
 export const associationTests = [
     defineTest({
         id: "pearson-r",
@@ -37,8 +39,19 @@ export const associationTests = [
             const rho = XY / Math.sqrt(XX * YY);
             check(Math.abs(rho) < 1 - 1e-14, "Perfect correlation gives an undefined finite t-statistic.");
             const r = studentReference(rho * Math.sqrt((n - 2) / (1 - rho * rho)), n - 2, tail);
+            const { closeness, region, regionValue, area, areaValue } = symmetricRegion(r.statistic, tail, "T", String.raw `t_{\text{obs}}`, String.raw `f_{\nu}`, `f_{${n - 2}}`);
             return {
                 ...r,
+                summary: {
+                    reading: `If the true correlation were 0, ${share(r.pValue)} of samples of this many pairs would give a $t$ ${closeness}.`,
+                    assumptions: block("The $n$ pairs $(X_i,Y_i)$ are independent draws from a bivariate normal distribution. Its correlation $\\rho$ is 0: that is $H_0$. For this distribution, correlation 0 means that $X$ and $Y$ are independent. The means and variances can be anything.", undefined, `n = ${n}`),
+                    extreme: block(`$T$ is an increasing function of the sample correlation $r$, so a larger $|T|$ is the same as a larger $|r|$. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = r\sqrt{\frac{n-2}{1-r^2}} \quad ${region}`, String.raw `r = ${texShort(rho)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
+                    calculation: [
+                        block("The p-value is the probability that a new sample drawn under $H_0$ is extreme. Under $H_0$ all the values are independent, so the density of a whole sample is the product of the normal densities $f_X$ and $f_Y$. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} \prod_i f_X(x_i)\,f_Y(y_i)\,dx_1 \ldots dy_n`),
+                        studentCurve("Only $T$ decides whether a sample is extreme, so we first collect the samples with the same $T$. This leaves the density of $T$ alone: the $t$ distribution with $\\nu = n-2$ degrees of freedom, the curve in the plot. It is the same whatever the means and variances are.", n - 2),
+                        areaStep(area, areaValue, r.pValue),
+                    ],
+                },
                 steps: [
                     step("Remove the unknown locations and form cross-products", "Under the bivariate normal model, zero correlation is equivalent to a zero slope in the conditional linear regression of Y on X. Centring removes the intercept, and the cross-products measure variances and joint linear fluctuation. They are sufficient for the observed slope and its standard error.", String.raw `S_{xx} = \sum_i (X_i-\bar{X})^2 \quad S_{yy} = \sum_i (Y_i-\bar{Y})^2 \quad S_{xy} = \sum_i (X_i-\bar{X})(Y_i-\bar{Y})`, `Sxx = ${f(XX)}, Syy = ${f(YY)}, Sxy = ${f(XY)}`),
                     step("Use a scale-free estimate of association", "The correlation standardises the covariance by both variable scales. The least-squares slope equals Sₓᵧ/Sₓₓ, and under the bivariate normal model its population value is ρσᵧ/σₓ. Thus testing ρ=0 can use the exact conditional normal regression slope test.", String.raw `r = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}} \quad \hat{\beta} = \frac{S_{xy}}{S_{xx}} \quad H_0\colon \rho=0 \Leftrightarrow \beta=0`, `r = ${f(XY)}/√(${f(XX)} × ${f(YY)}) = ${f(rho)}`),
@@ -95,8 +108,18 @@ export const associationTests = [
             }
             visit(0);
             const pts = [...M].map(([x, c]) => ({ x, p: c / count })).sort((a, b) => a.x - b.x), r = exactReference(pts, obs, tail, 0, "Conditional rank-pairing null", "rₛ");
+            const { closeness, closenessValue, region, regionValue } = discreteRegion(r.distribution.points, tail, "r_s", String.raw `r_{\text{obs}}`);
             return {
                 ...r,
+                summary: {
+                    reading: `If $X$ and $Y$ were independent, all ways to pair up these ranks would be equally likely, and ${share(r.pValue)} of them give an $r_s$ ${closenessValue}.`,
+                    assumptions: block("The $n$ pairs are independent draws from one distribution, in which $X$ and $Y$ are independent: that is $H_0$. The distribution can have any shape. We take the ranks of the $X$ values and of the $Y$ values as given, and ask only how they were paired.", undefined, `n = ${n}`),
+                    extreme: block(`$r_s$ is the correlation between the ranks of $X$ and the ranks of $Y$. A pairing is at least as extreme if its $r_s$ is ${closeness}, $r_{\\text{obs}}$.`, region, String.raw `r_{\text{obs}} = ${texShort(obs)} \quad ${regionValue}`),
+                    calculation: [
+                        block("Under $H_0$ the $Y$ values carry no information about which $X$ they belong to. So each of the $n!$ orders of the $Y$ ranks against the fixed $X$ ranks is equally likely.", String.raw `P_0(\text{one order}) = \frac{1}{n!}`, `${n}! = ${count}`),
+                        countingStep("The p-value is the share of orders that are extreme. We go through all of them, compute $r_s$ for each, and count.", "orders", "n!", Math.round(r.pValue * count), count),
+                    ],
+                },
                 steps: [
                     step("Condition on the two marginal rank samples", "If X and Y are independent, the pairing between their observed values contains no systematic association. Condition on the sorted values (equivalently their two rank vectors for this statistic). Transforming to midranks retains ordinal information and fixes marginal rank distributions, including ties.", String.raw `R_i = \mathrm{rank}(X_i) \quad S_i = \mathrm{rank}(Y_i)`, `Rₓ = [${a.map(f).join(", ")}]; Rᵧ = [${b.map(f).join(", ")}]`),
                     step("Choose the rank correlation as a measure of association", "Pearson correlation of the ranks is large when high ranks in X tend to pair with high ranks in Y, negative for reversed ordering. The statistic measures the pairing, so it can be recomputed for every alternative pairing while the marginal ranks remain fixed.", String.raw `r_s = \frac{\sum_i (R_i-\bar{R})(S_i-\bar{S})}{\sqrt{\sum_i (R_i-\bar{R})^2 \sum_i (S_i-\bar{S})^2}}`, `rₛ = ${f(obs)}`),
@@ -148,8 +171,20 @@ export const associationTests = [
             // Relative to the size of Y: a perfect fit leaves only rounding error.
             check(sse > 1e-28 * sum(y.map((z) => z * z)), "Residual variance must be positive.");
             const se = Math.sqrt(sse / (n - 2) / xx), r = studentReference((b - v.beta) / se, n - 2, tail);
+            const { closeness, region, regionValue, area, areaValue } = symmetricRegion(r.statistic, tail, "T", String.raw `t_{\text{obs}}`, String.raw `f_{\nu}`, `f_{${n - 2}}`);
+            const slope = texNumber(v.beta);
             return {
                 ...r,
+                summary: {
+                    reading: `If the true slope were $${slope}$, ${share(r.pValue)} of samples with these $X$ values would give a $t$ ${closeness}.`,
+                    assumptions: block("The $X_i$ are taken as given. Each $Y_i$ is a point on a straight line plus an independent normal error with mean 0 and standard deviation $\\sigma$. The slope of the line is $\\beta_0$: that is $H_0$. The intercept $\\alpha$ and $\\sigma$ can be anything.", String.raw `Y_i = \alpha+\beta_0X_i+\epsilon_i \quad \epsilon_i \sim N(0,\sigma^2)`, String.raw `n = ${n} \quad \beta_0 = ${slope}`),
+                    extreme: block(`$T$ is the distance of the fitted slope $\\hat{\\beta}$ from $\\beta_0$, in units of its estimated standard error. $S^2$ is the sum of squared residuals divided by $n-2$, and $S_{xx}$ is the sum of squared deviations of the $X_i$ from their mean. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\hat{\beta}-\beta_0}{S/\sqrt{S_{xx}}} \quad ${region}`, String.raw `\hat{\beta} = ${texShort(b)} \quad \frac{s}{\sqrt{S_{xx}}} = ${texShort(se)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
+                    calculation: [
+                        block("The p-value is the probability that new $Y$ values drawn under $H_0$, at the same $X_i$, are extreme. Their density is the product of the normal densities $f_i$, centred at $\\alpha+\\beta_0X_i$. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} f_1(y_1) \ldots f_n(y_n)\,dy_1 \ldots dy_n`),
+                        studentCurve("Only $T$ decides whether a sample is extreme, so we first collect the samples with the same $T$. This leaves the density of $T$ alone: the $t$ distribution, the curve in the plot. It has $\\nu = n-2$ degrees of freedom because the residuals are measured from a line with two fitted numbers. It is the same whatever $\\alpha$ and $\\sigma$ are.", n - 2),
+                        areaStep(area, areaValue, r.pValue),
+                    ],
+                },
                 steps: [
                     step("Obtain the least-squares slope and its null sampling model", "In a Gaussian linear regression with fixed predictor values, the least-squares fit is the maximum-likelihood fit of the intercept and slope. The slope is a linear combination of independent normal errors, so conditional on X its distribution under H₀ is normal with centre β₀ and variance σ²/Sₓₓ.", String.raw `S_{xx} = \sum_i (X_i-\bar{X})^2 \quad S_{xy} = \sum_i (X_i-\bar{X})(Y_i-\bar{Y}) \\ \hat{\beta} = \frac{S_{xy}}{S_{xx}} \quad \hat{\alpha} = \bar{Y}-\hat{\beta}\bar{X} \quad \hat{\beta} \mid X \sim N\left(\beta_0,\frac{\sigma^2}{S_{xx}}\right) \text{ under } H_0`, `α̂ = ${f(a)}, β̂ = ${f(b)}`),
                     step("Obtain an independent estimate of the nuisance variance", "The residuals are the projection of the response onto the subspace orthogonal to the fitted intercept and slope. With independent normal homoscedastic errors, the residual sum of squares divided by σ² is independent of the fitted coefficients and chi-square with n−2 degrees of freedom.", String.raw `\mathrm{SSE} = \sum_i (Y_i-\hat{\alpha}-\hat{\beta}X_i)^2 \quad S^2 = \frac{\mathrm{SSE}}{n-2} \\ V = \frac{\mathrm{SSE}}{\sigma^2} \sim \chi^2_{n-2} \quad V \perp \hat{\beta}`, `SSE = ${f(sse)}; s² = ${f(sse / (n - 2))}`),

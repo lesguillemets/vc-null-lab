@@ -4,6 +4,7 @@ import { binomialMass, hypergeometricMass } from "../core/distributions.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, parseNumberList, sum } from "../core/statistics.js";
 import { block, extremeCounts, share, symmetricRegion, texBase, texChoose, texNumber, texShort, } from "../core/summary.js";
+import { areaStep, chiSquareCurve, discreteRegion, fairCoinSteps } from "./summaries.js";
 const coinFields = [
     numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
     numberField("x1", "Coin A · heads x₁", 20, 0, 500),
@@ -316,8 +317,18 @@ export const proportionsTests = [
         note: "This is the paired-binary counterpart to a sign test. The usual uncorrected asymptotic McNemar statistic (b−c)²/(b+c) has a χ²₁ reference for many discordant pairs. The exact conditional version avoids that approximation.",
         compute(v, tail) {
             const m = v.b + v.c, pts = Array.from({ length: m + 1 }, (_, i) => ({ x: i, p: binomialMass(m, i, 0.5) })), r = exactReference(pts, v.b, tail, m / 2, `Binomial(${m}, 0.5)`, "b");
+            const { closeness, closenessValue, region, regionValue } = discreteRegion(r.distribution.points, tail, "K", "b", String.raw `\frac{m}{2}`, m / 2);
             return {
                 ...r,
+                summary: {
+                    reading: `If changes in either direction were equally likely, ${share(r.pValue)} of samples with ${m} changing pairs would have a number with A positive ${closenessValue}.`,
+                    assumptions: block("The pairs are independent, but the two outcomes within a pair may be related. $H_0$ says that A and B are positive equally often. Since pairs that agree add equally to both, this means that “A positive, B negative” and “A negative, B positive” are equally likely. We take the number $m = b+c$ of pairs that disagree as given.", undefined, `b = ${v.b} \\quad c = ${v.c} \\quad m = ${m}`),
+                    extreme: block(`$K$ is the number of disagreeing pairs with A positive, observed as $b$. Under $H_0$ we expect half of the $m$ pairs. A result is at least as extreme if its $K$ is ${closeness}.`, region, regionValue),
+                    calculation: fairCoinSteps(regionValue, m, v.b, pts[v.b].p, r.pValue, {
+                        trial: "Given that a pair disagrees, each direction has probability $1/2$ under $H_0$",
+                        success: "with A positive",
+                    }),
+                },
                 steps: [
                     step("Identify the information about marginal equality", "For paired binary outcomes, the difference between the two marginal success rates is π₁₀−π₀₁. Concordant pairs contribute equally to both margins, so they cannot inform the direction of their difference. Only discordant pairs, the b and c cells, are relevant to the conditional test.", String.raw `H_0\colon \pi_{10} = \pi_{01} \quad M = b+c \quad K=b`, `m = b+c = ${v.b} + ${v.c} = ${m}`),
                     step("Condition away the probability of discordance", "Under H₀, the two kinds of discordance have equal probabilities. Provided discordance has positive probability, its direction conditional on discordance is then a fair Bernoulli event. Conditioning on the total number of discordant pairs eliminates the unknown overall discordance rate; independence across pairs yields a binomial reference law.", String.raw `P_0(A=1,B=0 \mid \text{discordant}) = \frac{\pi_{10}}{\pi_{10}+\pi_{01}} = \frac{1}{2} \\ K \mid M=m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`, "P₀(A positive, B negative | discordant) = 1/2"),
@@ -371,8 +382,19 @@ export const proportionsTests = [
             const R = O.map(sum), C = O[0].map((_, j) => sum(O.map((a) => a[j]))), N = sum(R);
             check(R.every((x) => x > 0) && C.every((x) => x > 0), "Remove empty rows or columns.");
             const E = R.map((a) => C.map((b) => (a * b) / N)), q = sum(O.flatMap((a, i) => a.map((x, j) => (x - E[i][j]) ** 2 / E[i][j]))), d = (nr - 1) * (nc - 1), r = chiSquareReference(q, d);
+            const observed = texShort(q);
             return {
                 ...r,
+                summary: {
+                    reading: `If the two variables were independent, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
+                    assumptions: block("$N$ independent units are each counted in one cell of a table with $r$ rows and $c$ columns. The row and the column of a unit are independent: that is $H_0$. The row probabilities $\\alpha_i$ and the column probabilities $\\beta_j$ can be anything. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `r = ${nr} \quad c = ${nc} \quad N = ${N}`),
+                    extreme: block("$E_{ij}$ is the count we expect in a cell if the variables are independent, estimated from the row totals $R_i$ and the column totals $C_j$. $X^2$ adds up the squared differences between the observed counts $O_{ij}$ and these, each relative to $E_{ij}$. Any kind of dependence tends to make $X^2$ large, so only large values count as extreme.", String.raw `E_{ij} = \frac{R_iC_j}{N} \quad X^2 = \sum_{i,j} \frac{(O_{ij}-E_{ij})^2}{E_{ij}} \quad X^2 \ge x^2_{\text{obs}}`, String.raw `x^2_{\text{obs}} = ${observed}`),
+                    calculation: [
+                        block("The probability we want is a sum over all tables with total $N$ that are extreme. Each table has a multinomial probability: the number of ways to place the units in the cells, times the probability of one such placement. ($X^2$ cannot be computed for a table with an empty row or column, but for large $N$ such tables have negligible probability.)", String.raw `P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme tables}} \frac{N!}{\prod_{i,j} O_{ij}!} \prod_{i,j} (\alpha_i\beta_j)^{O_{ij}}`),
+                        chiSquareCurve("We do not know $\\alpha_i$ and $\\beta_j$, but for large $N$ we do not need them. The scaled differences $(O_{ij}-E_{ij})/\\sqrt{E_{ij}}$ are then close to jointly normal. They add up to 0 in every row and column when weighted by $\\sqrt{E_{ij}}$, so only $\\nu = (r-1)(c-1)$ independent directions remain. $X^2$ behaves like a sum of $\\nu$ squared independent standard normal variables, whose density is the $\\chi^2$ distribution, the curve in the plot.", d),
+                        areaStep(String.raw `\int_{x^2_{\text{obs}}}^{\infty} f_{\nu}(u)\,du`, String.raw `\int_{${observed}}^{\infty} f_{${d}}(u)\,du`, r.pValue, String.raw `\approx`),
+                    ],
+                },
                 steps: [
                     step("Fit the independent categorical model", "Under the null, the joint cell probability factors into a row probability and a column probability. Maximising the restricted multinomial likelihood gives the empirical marginal proportions. The observed row and column totals thus determine the fitted null without fitting a separate parameter per cell.", String.raw `H_0\colon \pi_{ij} = \alpha_i\beta_j \quad \hat{\alpha}_i = \frac{R_i}{N} \quad \hat{\beta}_j = \frac{C_j}{N}`, `Row totals: ${R.join(", ")}; column totals: ${C.join(", ")}; N = ${N}`),
                     step("Translate fitted probabilities into expected counts", "Repeating the multinomial sampling under the fitted independent model would give an expected cell count of N times its fitted probability. These expected counts are the null pattern against which the observed table is compared.", String.raw `E_{ij} = N\hat{\alpha}_i\hat{\beta}_j = \frac{R_iC_j}{N}`, E.map((a) => `[${a.map(f).join(", ")}]`).join("; ")),
@@ -420,8 +442,19 @@ export const proportionsTests = [
             const N = sum(O);
             check(N > 0, "At least one count must be positive.");
             const E = P.map((x) => N * x), q = sum(O.map((x, i) => (x - E[i]) ** 2 / E[i])), r = chiSquareReference(q, O.length - 1);
+            const observed = texShort(q), d = O.length - 1;
             return {
                 ...r,
+                summary: {
+                    reading: `If the stated probabilities were right, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
+                    assumptions: block("$N$ independent observations each fall into one of $k$ categories. The probabilities of the categories are $\\pi_1^0,\\ldots,\\pi_k^0$, fixed before seeing the data: that is $H_0$. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `N = ${N} \quad k = ${O.length}`),
+                    extreme: block("$E_i$ is the expected count of category $i$ under $H_0$. $X^2$ adds up the squared differences between the observed counts $O_i$ and these, each relative to $E_i$. Any departure from the stated probabilities tends to make $X^2$ large, so only large values count as extreme.", String.raw `E_i = N\pi_i^0 \quad X^2 = \sum_i \frac{(O_i-E_i)^2}{E_i} \quad X^2 \ge x^2_{\text{obs}}`, String.raw `x^2_{\text{obs}} = ${observed}`),
+                    calculation: [
+                        block("The probability we want is a sum over all sets of counts with total $N$ that are extreme. Each has a multinomial probability: the number of ways to place the observations in the categories, times the probability of one such placement.", String.raw `P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme counts}} \frac{N!}{\prod_i O_i!} \prod_i (\pi_i^0)^{O_i}`),
+                        chiSquareCurve("$H_0$ fixes every probability here, so this sum could be computed exactly, but it can have very many terms. For large $N$ the scaled differences $(O_i-E_i)/\\sqrt{E_i}$ are close to jointly normal. The differences $O_i-E_i$ add up to 0, so only $\\nu = k-1$ independent directions remain. $X^2$ behaves like a sum of $\\nu$ squared independent standard normal variables, whose density is the $\\chi^2$ distribution, the curve in the plot.", d),
+                        areaStep(String.raw `\int_{x^2_{\text{obs}}}^{\infty} f_{\nu}(u)\,du`, String.raw `\int_{${observed}}^{\infty} f_{${d}}(u)\,du`, r.pValue, String.raw `\approx`),
+                    ],
+                },
                 steps: [
                     step("Specify the multinomial distribution under the null", "The null fixes all category probabilities, so an independent sample of N observations would have expected counts Nπᵢ⁰. Unlike the independence test, no probabilities are fitted from the observed categories in this demonstration.", String.raw `(O_1,\ldots,O_k) \sim \mathrm{Multinomial}(N,\pi_1^0,\ldots,\pi_k^0) \\ E_i = N\pi_i^0`, `N = ${N}; E = [${E.map(f).join(", ")}]`),
                     step("Compare observed counts with the null pattern", "Sampling produces deviations even when the specified probabilities are correct. The Pearson statistic squares and weights these deviations by expected counts. Under the multinomial CLT, the vector of standardised count deviations is approximately Gaussian.", String.raw `X^2 = \sum_{i=1}^k \frac{(O_i-E_i)^2}{E_i}`, `X² = ${f(q)}`),

@@ -180,7 +180,7 @@ export function testPage(test: StatisticalTest, state: TestState): string {
         <div class="result-pane" id="result" aria-live="polite"></div>
       </div>
       <div class="calc" id="summary" hidden></div>
-      <details class="calc" id="calc" open>
+      <details class="calc" id="calc">
         <summary class="walkthrough-heading">From data to p-value, step by step</summary>
         <p class="walkthrough-intro">Follow the argument from the null model to the sampling distribution and the probability of an outcome at least as extreme as the observed one. The symbolic derivation is shown alongside the current numerical evaluation.</p>
         <div id="steps"></div>
@@ -267,7 +267,7 @@ export function resultView(result: TestResult): {
   `;
   return {
     html,
-    summary: result.summary ? summaryView(result.summary, result.pValue) : "",
+    summary: summaryView(result.summary, result.pValue),
     steps: `
       <ol class="walkthrough">
         ${result.steps

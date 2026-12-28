@@ -71,8 +71,6 @@ function renderTest(test: StatisticalTest): void {
     });
   }
   update(test);
-  // The walkthrough is optional detail wherever a summary already explains the p-value.
-  element<HTMLDetailsElement>("#calc").open = element("#summary").hidden;
 }
 function render(): void {
   const test = getTest(route());

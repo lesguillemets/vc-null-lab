@@ -4,7 +4,7 @@ import { chiSquareDensity, fDensity, studentDensity } from "../docs/js/core/dist
 import { defaultInputs } from "../docs/js/core/inputs.js";
 import { share, tailConditions, texNumber } from "../docs/js/core/summary.js";
 import { TAILS } from "../docs/js/core/types.js";
-import { getTest } from "../docs/js/tests/index.js";
+import { getTest, tests } from "../docs/js/tests/index.js";
 import { chiSquareCurve, fCurve, studentCurve } from "../docs/js/tests/summaries.js";
 import { resultView } from "../docs/js/ui/views.js";
 
@@ -65,6 +65,18 @@ test("summaries render for every tail and for boundary data", () => {
     ["f-variance", {}],
     ["f-variance", { a: "1,2", b: "1,2,3,4" }],
     ["anova", {}],
+    ...tests.map((definition) => [definition.id, {}]),
+    ["mcnemar", { b: "0", c: "0" }],
+    ["mcnemar", { b: "500", c: "0" }],
+    ["pearson-chi", { table: "10, 20\n20, 10" }],
+    ["gof", { counts: "10, 20", probs: "0.5, 0.5" }],
+    ["pearson-r", { x: "1,2,3", y: "1,3,2" }],
+    ["spearman", { x: "1,2,3", y: "1,1,2" }],
+    ["regression", { beta: "-0.5" }],
+    ["mann-whitney", { a: "1,1", b: "1,1" }],
+    ["wilcoxon", { a: "1,2", b: "2,2" }],
+    ["sign", { a: "1,2", b: "2,2" }],
+    ["permutation", { a: "1,1", b: "1,1" }],
   ];
   for (const [id, inputs] of cases) {
     for (const tail of TAILS) {
@@ -89,6 +101,17 @@ test("the general formulas do not depend on the data, only the evaluations do", 
     ["variance", { a: "1,2,4", sigma: "2" }],
     ["f-variance", { a: "1,2,4", b: "3,5,6,9" }],
     ["anova", { a: "1,2,4", b: "3,5,6,9", c: "2,2,3" }],
+    ["mcnemar", { b: "3", c: "5" }],
+    ["pearson-chi", { table: "10, 20\n20, 15" }],
+    ["gof", { counts: "10, 25", probs: "0.5, 0.5" }],
+    ["pearson-r", { x: "1,2,3,4", y: "1,3,2,5" }],
+    ["spearman", { x: "1,2,3,4", y: "1,3,2,4" }],
+    ["regression", { x: "1,2,3,4", y: "1,3,2,5", beta: "1" }],
+    ["mann-whitney", { a: "1,4,6", b: "2,3" }],
+    ["wilcoxon", { a: "1,2,3", b: "2,5,1" }],
+    ["sign", { a: "1,2,3", b: "2,5,1" }],
+    ["kruskal", { a: "1,2,4", b: "3,5,6,9", c: "2,2,3" }],
+    ["permutation", { a: "1,4,6", b: "2,3" }],
   ]) {
     for (const tail of TAILS) {
       const blocks = [{}, inputs].map((data) => {
@@ -173,4 +196,22 @@ test("equal-tailed regions cut off the same area on both sides", () => {
     assert.ok(Math.abs(1 - area(0, high) - pValue / 2) < 1e-4, id);
     assert.match(summary.extreme.value, /or/);
   }
+});
+
+test("Kruskal–Wallis: the rank-variance form equals the tie-corrected statistic", () => {
+  const groups = [
+    [5, 6, 7, 7, 5, 6],
+    [7, 8, 7, 9, 8, 8],
+    [5, 4, 6, 4, 5, 6],
+  ];
+  const all = groups.flat();
+  const rank = (x) => all.filter((y) => y < x).length + (all.filter((y) => y === x).length + 1) / 2;
+  const centre = (all.length + 1) / 2;
+  const variance = all.reduce((s, x) => s + (rank(x) - centre) ** 2, 0) / (all.length - 1);
+  const h =
+    groups.reduce((s, g) => {
+      const meanRank = g.reduce((t, x) => t + rank(x), 0) / g.length;
+      return s + g.length * (meanRank - centre) ** 2;
+    }, 0) / variance;
+  assert.ok(Math.abs(run("kruskal", {}, "greater").statistic - h) < 1e-10);
 });

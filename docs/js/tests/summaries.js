@@ -1,5 +1,5 @@
 import { chiSquareDensity, fDensity, studentDensity } from "../core/distributions.js";
-import { block, tailConditions, texNumber, texShort } from "../core/summary.js";
+import { block, tailConditions, texChoose, texNumber, texShort } from "../core/summary.js";
 /** `u^{e}` as a factor: nothing for e = 0 and a bare `u` for e = 1. */
 const power = (exponent) => exponent === 0 ? "" : exponent === 1 ? "u" : `u^{${texNumber(exponent)}}`;
 /** Density of Student's t; `text` explains why it is the reference curve. */
@@ -40,7 +40,7 @@ export function equalTailedRegion(statistic, tail, { lower, upper, cuts }, varia
     };
 }
 /** Extreme region of a discrete statistic, ordered by distance from its null centre. */
-export function discreteRegion(points, tail, variable, observed, centre = "0") {
+export function discreteRegion(points, tail, variable, observed, centre = "0", centreValue = 0) {
     const deviation = (symbol) => centre === "0" ? `|${symbol}|` : String.raw `\left|${symbol}-${centre}\right|`;
     const { closeness, region } = {
         two: {
@@ -58,7 +58,20 @@ export function discreteRegion(points, tail, variable, observed, centre = "0") {
     }[tail];
     const regionValue = tailConditions(points, variable).join(String.raw ` \text{ or } `) ||
         String.raw `\text{every } ${variable}`;
-    return { closeness, region, regionValue };
+    /** For the opening sentence, which comes before any symbol is defined. */
+    const closenessValue = tail === "two" ? `at least as far from $${texNumber(centreValue)}$ as ours` : closeness;
+    return { closeness, closenessValue, region, regionValue };
 }
 /** The p-value as a share of equally likely arrangements. */
-export const countingStep = (text, arrangements, region, total, count, totalCount) => block(text, String.raw `p = \frac{\#\{\text{${arrangements} with } ${region}\}}{${total}}`, String.raw `p = \frac{${count}}{${totalCount}} \approx ${texShort(count / totalCount)}`);
+export const countingStep = (text, arrangements, total, count, totalCount) => block(text, String.raw `p = \frac{\#\{\text{extreme ${arrangements}}\}}{${total}}`, String.raw `p = \frac{${count}}{${totalCount}} \approx ${texShort(count / totalCount)}`);
+/** Calculation for a count that is Binomial(m, 1/2) under the null. */
+export const fairCoinSteps = (regionValue, m, observed, mass, pValue, { trial, success }) => [
+    block(`${trial}, like the toss of a fair coin. So $K$ is binomial: $P_0(k)$ is the probability of one particular pattern of $m$ directions, times the number of patterns with $k$ pairs ${success}.`, String.raw `P_0(k) = \binom{m}{k}\left(\frac{1}{2}\right)^m`, String.raw `P_0(${observed}) = \binom{${m}}{${observed}}\left(\frac{1}{2}\right)^{${m}} \approx ${texShort(mass)}`, {
+        title: "Show the counting",
+        blocks: [
+            block("The pairs are independent, so each particular pattern of directions has the same probability, a product of $m$ factors $1/2$.", String.raw `\left(\frac{1}{2}\right)^m`, String.raw `\left(\frac{1}{2}\right)^{${m}} \approx ${texShort(0.5 ** m)}`),
+            block(`A pattern is fixed by which $k$ of the $m$ pairs are the ones ${success}, so the number of patterns is`, String.raw `\binom{m}{k}`, texChoose(m, observed)),
+        ],
+    }),
+    block("The p-value is the total probability of the extreme counts, the red bars in the plot.", String.raw `p = \sum_{k \text{ extreme}} P_0(k)`, String.raw `p = \sum_{${regionValue.replaceAll("K", "k")}} P_0(k) \approx ${texShort(pValue)}`),
+];

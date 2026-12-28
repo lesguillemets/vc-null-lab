@@ -73,8 +73,6 @@ function renderTest(test) {
         });
     }
     update(test);
-    // The walkthrough is optional detail wherever a summary already explains the p-value.
-    element("#calc").open = element("#summary").hidden;
 }
 function render() {
     const test = getTest(route());

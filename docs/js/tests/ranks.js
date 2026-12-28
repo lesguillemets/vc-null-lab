@@ -4,8 +4,9 @@ import { binomialMass, logChoose } from "../core/distributions.js";
 import { rankSumDistribution, signedRankDistribution } from "../core/exact.js";
 import { defineTest, textField } from "../core/inputs.js";
 import { check, decimalDifference, formatNumber as f, mean, parseNumberList, ranks, sum, } from "../core/statistics.js";
-import { texChoose, texNumber } from "../core/summary.js";
+import { block, share, texChoose, texNumber, texShort } from "../core/summary.js";
 import { threeGroupFields } from "./shared.js";
+import { areaStep, chiSquareCurve, countingStep, discreteRegion, fairCoinSteps, } from "./summaries.js";
 export const ranksTests = [
     defineTest({
         id: "mann-whitney",
@@ -35,8 +36,18 @@ export const ranksTests = [
         note: "This is not generally a test of equality of medians. Interpreting a significant result as a location shift requires additional assumptions about shape. The exact permutation two-sided definition uses distance from E₀[U]; other software may use doubled minimum tail or asymptotic tie corrections.",
         compute(v, tail) {
             const x = parseNumberList(v.a, 2, 12), y = parseNumberList(v.b, 2, 12), n = x.length, m = y.length, R = ranks(x.concat(y)), u = sum(R.slice(0, n)) - (n * (n + 1)) / 2, pts = rankSumDistribution(R, n), r = exactReference(pts, u, tail, (n * m) / 2, "Conditional rank-sum null", "U");
+            const { closeness, closenessValue, region, regionValue } = discreteRegion(r.distribution.points, tail, "U", String.raw `u_{\text{obs}}`, String.raw `\frac{nm}{2}`, (n * m) / 2), total = Math.round(Math.exp(logChoose(n + m, n)));
             return {
                 ...r,
+                summary: {
+                    reading: `If both groups came from the same distribution, all ways to assign these ranks to the groups would be equally likely, and ${share(r.pValue)} of them give a $U$ ${closenessValue}.`,
+                    assumptions: block("The $n$ values in group A and the $m$ values in group B are all independent draws from the same distribution: that is $H_0$. The distribution can have any shape. We take the $n+m$ ranks as given, and ask only which of them went to group A.", undefined, String.raw `n = ${n} \quad m = ${m}`),
+                    extreme: block(`Compare every value in A with every value in B. $U$ counts the pairs in which the A value is larger, with a tie counting as one half. Under $H_0$ we expect half of the $nm$ pairs. An assignment is at least as extreme if its $U$ is ${closeness}, $u_{\\text{obs}}$.`, region, String.raw `u_{\text{obs}} = ${texNumber(u)} \quad \frac{nm}{2} = ${texNumber((n * m) / 2)} \quad ${regionValue}`),
+                    calculation: [
+                        block("Under $H_0$ all $n+m$ values are draws from the same distribution, so nothing distinguishes the values in A from those in B. Any $n$ of the $n+m$ ranks are equally likely to be the ones in A.", String.raw `P_0(\text{one assignment}) = \frac{1}{\binom{n+m}{n}}`, texChoose(n + m, n)),
+                        countingStep("The p-value is the share of assignments that are extreme: compute $U$ for each one, and count.", "assignments", String.raw `\binom{n+m}{n}`, Math.round(r.pValue * total), total),
+                    ],
+                },
                 steps: [
                     step("Condition on pooled ranks rather than an outcome distribution", "Under identical group distributions, the observed pooled values could have received any allocation of group labels with the fixed sample sizes. Their ranks, including midranks for ties, can therefore be held fixed. This eliminates the unknown common outcome distribution from the conditional comparison.", String.raw `R_i = \mathrm{rank}(Z_i) \quad Z = (X_1,\ldots,X_n,Y_1,\ldots,Y_m)`, "Ranks A = [" +
                         R.slice(0, n).map(f).join(", ") +
@@ -88,8 +99,18 @@ export const ranksTests = [
             const d = y.map((z, i) => decimalDifference(z, x[i])).filter((z) => z !== 0), m = d.length;
             check(m > 0, "At least one nonzero difference is required.");
             const rr = ranks(d.map(Math.abs)), w = sum(rr.filter((_, i) => d[i] > 0)), pts = signedRankDistribution(rr), r = exactReference(pts, w, tail, (m * (m + 1)) / 4, "Conditional signed-rank null", "W⁺");
+            const { closeness, closenessValue, region, regionValue } = discreteRegion(r.distribution.points, tail, "W^+", String.raw `w_{\text{obs}}`, String.raw `\frac{m(m+1)}{4}`, (m * (m + 1)) / 4);
             return {
                 ...r,
+                summary: {
+                    reading: `If changes were symmetric about 0, all ways to give signs to these ranks would be equally likely, and ${share(r.pValue)} of them give a $W^+$ ${closenessValue}.`,
+                    assumptions: block("Each pair gives one difference $D_i = B_i-A_i$. The differences are independent, and each has a distribution symmetric about 0: that is $H_0$. The distribution can otherwise have any shape. Differences of 0 are dropped, which leaves $m$. We take their sizes $|D_i|$ as given, and ask only about their signs.", undefined, `m = ${m}`),
+                    extreme: block(`Rank the differences by size, ignoring the sign. $W^+$ is the sum of the ranks of the positive ones. Under $H_0$ we expect half of the total rank sum $m(m+1)/2$. A set of signs is at least as extreme if its $W^+$ is ${closeness}, $w_{\\text{obs}}$.`, region, String.raw `w_{\text{obs}} = ${texNumber(w)} \quad \frac{m(m+1)}{4} = ${texNumber((m * (m + 1)) / 4)} \quad ${regionValue}`),
+                    calculation: [
+                        block("By symmetry, a difference of a given size is equally likely to be positive or negative. The differences are independent, so every one of the $2^m$ patterns of signs is equally likely.", String.raw `P_0(\text{one pattern}) = \left(\frac{1}{2}\right)^m`, `2^{${m}} = ${2 ** m}`),
+                        countingStep("The p-value is the share of patterns that are extreme: add up the positive ranks in each one, and count.", "patterns", "2^m", Math.round(r.pValue * 2 ** m), 2 ** m),
+                    ],
+                },
                 steps: [
                     step("Condition on the magnitudes of nonzero paired changes", "The null assumes that positive and negative signs are equally likely conditional on each nonzero magnitude. Zero differences do not have a sign and are dropped in this variant. Holding the absolute differences fixed makes their midranks fixed, leaving only their signs random.", String.raw `D_i = B_i-A_i \quad m = \#\{D_i \ne 0\} \quad r_i = \mathrm{rank}(|D_i|) \text{ for } D_i \ne 0`, `D = [${d.map(f).join(", ")}]; |D| ranks = [${rr.map(f).join(", ")}]`),
                     step("Choose the sum of the positive ranks", "A positive sign contributes its rank and a negative sign contributes zero. Large positive changes thus have more influence than small ones. If each sign is a fair coin under H₀, the expected sum is half the total rank sum, m(m+1)/4.", String.raw `W^+ = \sum_i r_iI(D_i>0) \quad E_0[W^+ \mid |D|] = \frac{1}{2}\sum_i r_i = \frac{m(m+1)}{4}`, `W⁺ = ${f(w)}; E₀[W⁺] = ${f((m * (m + 1)) / 4)}`),
@@ -137,8 +158,18 @@ export const ranksTests = [
             const d = y.map((z, i) => decimalDifference(z, x[i])).filter((z) => z !== 0), m = d.length, k = d.filter((z) => z > 0).length;
             check(m > 0, "At least one nonzero difference is required.");
             const pts = Array.from({ length: m + 1 }, (_, i) => ({ x: i, p: binomialMass(m, i, 0.5) })), r = exactReference(pts, k, tail, m / 2, `Binomial(${m}, 0.5)`, "K");
+            const { closeness, closenessValue, region, regionValue } = discreteRegion(r.distribution.points, tail, "K", String.raw `k_{\text{obs}}`, String.raw `\frac{m}{2}`, m / 2);
             return {
                 ...r,
+                summary: {
+                    reading: `If increases and decreases were equally likely, ${share(r.pValue)} of samples with ${m} nonzero changes would have a number of increases ${closenessValue}.`,
+                    assumptions: block("Each pair gives one difference $D_i = B_i-A_i$, and the pairs are independent. A difference that is not 0 is equally likely to be positive or negative: that is $H_0$. Nothing is assumed about the sizes. We take the number $m$ of nonzero differences as given.", undefined, `m = ${m}`),
+                    extreme: block(`$K$ is the number of positive differences. Under $H_0$ we expect half of the $m$. A result is at least as extreme if its $K$ is ${closeness}, $k_{\\text{obs}}$.`, region, String.raw `k_{\text{obs}} = ${k} \quad ${regionValue}`),
+                    calculation: fairCoinSteps(regionValue, m, k, pts[k].p, r.pValue, {
+                        trial: "Each nonzero difference is positive with probability $1/2$ under $H_0$",
+                        success: "with a positive difference",
+                    }),
+                },
                 steps: [
                     step("Condition on the changes to which a sign can be assigned", "A zero change counts as neither positive nor negative. The null here concerns balance among nonzero changes, rather than their magnitudes. Conditioning on the number of nonzero differences removes the unknown probability of a zero difference.", String.raw `D_i = B_i-A_i \quad M = \#\{D_i \ne 0\}`, `m = ${m}`),
                     step("Derive a binomial statistic under the sign-balance null", "Given nonzero change, H₀ assigns probability 1/2 to either sign. Independent pairs therefore give m independent fair Bernoulli signs conditional on M=m. Counting positives is sufficient to represent their imbalance.", String.raw `H_0\colon P(D>0 \mid D \ne 0) = \frac{1}{2} \\ K = \sum_{D_i \ne 0} I(D_i>0) \quad K \mid M=m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`, `K = ${k}`),
@@ -187,9 +218,20 @@ export const ranksTests = [
             const C = 1 - sum([...freq.values()].map((t) => t ** 3 - t)) / (N ** 3 - N);
             check(C > 0, "All observations are tied.");
             const H0 = (12 / (N * (N + 1))) * sum(R.map((x, i) => (x * x) / a[i].length)) - 3 * (N + 1), H = Math.max(0, H0 / C), r = chiSquareReference(H, k - 1);
+            const observed = texShort(H), d = k - 1;
             return {
                 ...r,
                 symbol: "H",
+                summary: {
+                    reading: `If all groups came from the same distribution, ${share(r.pValue)} of samples of these sizes would give an $H$ at least as large as ours, according to the $\\chi^2$ approximation.`,
+                    assumptions: block("There are $k$ groups with $n_1,\\ldots,n_k$ observations, $N$ in all. All are independent draws from the same distribution, which can have any shape: that is $H_0$. The groups must not be too small, because the calculation is an approximation.", undefined, String.raw `k = ${k} \quad N = ${N}`),
+                    extreme: block("Rank all $N$ values together. $\\bar{R}_j$ is the mean rank of group $j$, and $S_R^2$ is the sample variance of all the ranks. $H$ measures how far the group mean ranks are from the overall mean rank $(N+1)/2$. If some groups tend to have larger values than others, $H$ tends to be large, so only large values count as extreme.", String.raw `H = \frac{1}{S_R^2}\sum_j n_j\left(\bar{R}_j-\frac{N+1}{2}\right)^2 \quad H \ge h_{\text{obs}}`, String.raw `h_{\text{obs}} = ${observed}`),
+                    calculation: [
+                        block("Under $H_0$ every way to assign the $N$ ranks to groups of these sizes is equally likely. The probability we want is the share of assignments that are extreme.", String.raw `P_0(H \ge h_{\text{obs}}) = \frac{\#\{\text{extreme assignments}\}}{\frac{N!}{n_1! \ldots n_k!}}`),
+                        chiSquareCurve("There are usually too many assignments to go through, so this test uses an approximation. For large groups the mean ranks are close to jointly normal. The rank total is fixed, so only $\\nu = k-1$ of them vary independently. $H$ behaves like a sum of $\\nu$ squared independent standard normal variables, whose density is the $\\chi^2$ distribution, the curve in the plot.", d),
+                        areaStep(String.raw `\int_{h_{\text{obs}}}^{\infty} f_{\nu}(u)\,du`, String.raw `\int_{${observed}}^{\infty} f_{${d}}(u)\,du`, r.pValue, String.raw `\approx`),
+                    ],
+                },
                 steps: [
                     step("Generate the rank contrasts that would fluctuate under exchangeability", "If all groups have the same distribution, each group is a random allocation of the pooled ranks. Consequently each group mean rank has null expectation (N+1)/2, regardless of its size. Rank sums encode deviations of the groups from this null pattern.", String.raw `R_j = \sum_{i \in \text{group } j} \mathrm{rank}(Z_i) \quad E_0[R_j] = \frac{n_j(N+1)}{2}`, `R = [${R.map(f).join(", ")}]; N = ${N}`),
                     step("Measure the combined standardised rank discrepancy", "A group with a very high or low average rank contributes evidence against the common-distribution null. Weight squared deviations by group size and scale by the no-tie rank variance. The result is algebraically equivalent to the usual Kruskal–Wallis quadratic form.", String.raw `H^* = \frac{12}{N(N+1)}\sum_j n_j\left(\frac{R_j}{n_j}-\frac{N+1}{2}\right)^2 \\ = \frac{12}{N(N+1)}\sum_j \frac{R_j^2}{n_j}-3(N+1)`, `H* = ${f(H0)}`),
@@ -251,11 +293,21 @@ export const ranksTests = [
                 enumerate(i + 1, k, s);
             }
             enumerate(0, 0, 0);
-            const pts = [...M].map(([x, c]) => ({ x, p: c / count })).sort((a, b) => a.x - b.x), r = exactReference(pts, obs, tail, 0, "Conditional label-permutation null", "Δ");
+            const pts = [...M].map(([x, c]) => ({ x, p: c / count })).sort((a, b) => a.x - b.x), r = exactReference(pts, obs, tail, 0, "Conditional label-permutation null", "T");
+            const { closeness, closenessValue, region, regionValue } = discreteRegion(r.distribution.points, tail, "T", String.raw `t_{\text{obs}}`);
             return {
                 ...r,
+                summary: {
+                    reading: `If both groups came from the same distribution, all ways to divide these values into the groups would be equally likely, and ${share(r.pValue)} of them give a difference in means ${closenessValue}.`,
+                    assumptions: block("The $n$ values in group A and the $m$ values in group B, $N = n+m$ in all, are independent draws from the same distribution: that is $H_0$. The distribution can have any shape. We take the $N$ values as given, and ask only which of them went to group A.", undefined, String.raw `n = ${n} \quad m = ${m} \quad N = ${N}`),
+                    extreme: block(`$T$ is the difference between the group means. A division is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \bar{X}-\bar{Y} \quad ${region}`, String.raw `t_{\text{obs}} = ${texShort(obs)} \quad ${regionValue}`),
+                    calculation: [
+                        block("Under $H_0$ nothing distinguishes the values in A from those in B, so any $n$ of the $N$ values are equally likely to be the ones in A.", String.raw `P_0(\text{one division}) = \frac{1}{\binom{N}{n}}`, texChoose(N, n)),
+                        countingStep("The p-value is the share of divisions that are extreme. We go through all of them, compute $T$ for each, and count.", "divisions", String.raw `\binom{N}{n}`, Math.round(r.pValue * count), count),
+                    ],
+                },
                 steps: [
-                    step("Define a contrast whose extremeness is of interest", "A difference of sample means is a useful signed measure of group separation. To obtain an exact unstudentised permutation reference, the null must justify exchangeability of the labels (identical outcome distributions, or an appropriate sharp null under complete randomisation). Equality of means alone is not sufficient.", String.raw `T = \bar{X}-\bar{Y}`, `x̄ = ${f(mean(x))}; ȳ = ${f(mean(y))}; Δ = ${f(obs)}`),
+                    step("Define a contrast whose extremeness is of interest", "A difference of sample means is a useful signed measure of group separation. To obtain an exact unstudentised permutation reference, the null must justify exchangeability of the labels (identical outcome distributions, or an appropriate sharp null under complete randomisation). Equality of means alone is not sufficient.", String.raw `T = \bar{X}-\bar{Y}`, `x̄ = ${f(mean(x))}; ȳ = ${f(mean(y))}; t = ${f(obs)}`),
                     step("Use the exchangeability null to define the sample space", "Hold the pooled observed values fixed. Under the null, every choice of n of the N indices to label as group A is equally likely; the remaining m observations are group B. This is the conditional set of possible experiments. It requires no fitted population distribution.", String.raw `N = n+m \quad \Omega = \{A \subset \{1,\ldots,N\}\colon |A|=n\} \quad P_0(A \mid \text{pooled}) = \frac{1}{\binom{N}{n}}`, `$${texChoose(N, n)}$ assignments`),
                     step("Push the uniform assignment law through the statistic", "For each allocation, recompute both group means and their difference. Allocations giving the same contrast are combined. The resulting distribution is the conditional law of T under H₀, obtained by counting rather than deriving a continuous pivot.", String.raw `T(A) = \frac{\sum_{i \in A} Z_i}{n}-\frac{\sum_{i \notin A} Z_i}{m} \\ m_0(t) = \frac{\#\{A \in \Omega\colon T(A)=t\}}{\binom{N}{n}}`, `${pts.length} distinct values in the conditional null`),
                     discreteTailStep(r, {

@@ -14,6 +14,7 @@ import {
   texNumber,
   texShort,
 } from "../core/summary.js";
+import { areaStep, chiSquareCurve, discreteRegion, fairCoinSteps } from "./summaries.js";
 
 const coinFields = [
   numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
@@ -546,8 +547,33 @@ export const proportionsTests = [
       const m = v.b + v.c,
         pts = Array.from({ length: m + 1 }, (_, i) => ({ x: i, p: binomialMass(m, i, 0.5) })),
         r = exactReference(pts, v.b, tail, m / 2, `Binomial(${m}, 0.5)`, "b");
+      const { closeness, closenessValue, region, regionValue } = discreteRegion(
+        r.distribution.points,
+        tail,
+        "K",
+        "b",
+        String.raw`\frac{m}{2}`,
+        m / 2,
+      );
       return {
         ...r,
+        summary: {
+          reading: `If changes in either direction were equally likely, ${share(r.pValue)} of samples with ${m} changing pairs would have a number with A positive ${closenessValue}.`,
+          assumptions: block(
+            "The pairs are independent, but the two outcomes within a pair may be related. $H_0$ says that A and B are positive equally often. Since pairs that agree add equally to both, this means that “A positive, B negative” and “A negative, B positive” are equally likely. We take the number $m = b+c$ of pairs that disagree as given.",
+            undefined,
+            `b = ${v.b} \\quad c = ${v.c} \\quad m = ${m}`,
+          ),
+          extreme: block(
+            `$K$ is the number of disagreeing pairs with A positive, observed as $b$. Under $H_0$ we expect half of the $m$ pairs. A result is at least as extreme if its $K$ is ${closeness}.`,
+            region,
+            regionValue,
+          ),
+          calculation: fairCoinSteps(regionValue, m, v.b, pts[v.b].p, r.pValue, {
+            trial: "Given that a pair disagrees, each direction has probability $1/2$ under $H_0$",
+            success: "with A positive",
+          }),
+        },
         steps: [
           step(
             "Identify the information about marginal equality",
@@ -633,8 +659,38 @@ export const proportionsTests = [
         q = sum(O.flatMap((a, i) => a.map((x, j) => (x - E[i][j]) ** 2 / E[i][j]))),
         d = (nr - 1) * (nc - 1),
         r = chiSquareReference(q, d);
+      const observed = texShort(q);
       return {
         ...r,
+        summary: {
+          reading: `If the two variables were independent, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
+          assumptions: block(
+            "$N$ independent units are each counted in one cell of a table with $r$ rows and $c$ columns. The row and the column of a unit are independent: that is $H_0$. The row probabilities $\\alpha_i$ and the column probabilities $\\beta_j$ can be anything. The expected counts must not be too small, because the calculation is an approximation.",
+            undefined,
+            String.raw`r = ${nr} \quad c = ${nc} \quad N = ${N}`,
+          ),
+          extreme: block(
+            "$E_{ij}$ is the count we expect in a cell if the variables are independent, estimated from the row totals $R_i$ and the column totals $C_j$. $X^2$ adds up the squared differences between the observed counts $O_{ij}$ and these, each relative to $E_{ij}$. Any kind of dependence tends to make $X^2$ large, so only large values count as extreme.",
+            String.raw`E_{ij} = \frac{R_iC_j}{N} \quad X^2 = \sum_{i,j} \frac{(O_{ij}-E_{ij})^2}{E_{ij}} \quad X^2 \ge x^2_{\text{obs}}`,
+            String.raw`x^2_{\text{obs}} = ${observed}`,
+          ),
+          calculation: [
+            block(
+              "The probability we want is a sum over all tables with total $N$ that are extreme. Each table has a multinomial probability: the number of ways to place the units in the cells, times the probability of one such placement. ($X^2$ cannot be computed for a table with an empty row or column, but for large $N$ such tables have negligible probability.)",
+              String.raw`P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme tables}} \frac{N!}{\prod_{i,j} O_{ij}!} \prod_{i,j} (\alpha_i\beta_j)^{O_{ij}}`,
+            ),
+            chiSquareCurve(
+              "We do not know $\\alpha_i$ and $\\beta_j$, but for large $N$ we do not need them. The scaled differences $(O_{ij}-E_{ij})/\\sqrt{E_{ij}}$ are then close to jointly normal. They add up to 0 in every row and column when weighted by $\\sqrt{E_{ij}}$, so only $\\nu = (r-1)(c-1)$ independent directions remain. $X^2$ behaves like a sum of $\\nu$ squared independent standard normal variables, whose density is the $\\chi^2$ distribution, the curve in the plot.",
+              d,
+            ),
+            areaStep(
+              String.raw`\int_{x^2_{\text{obs}}}^{\infty} f_{\nu}(u)\,du`,
+              String.raw`\int_{${observed}}^{\infty} f_{${d}}(u)\,du`,
+              r.pValue,
+              String.raw`\approx`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Fit the independent categorical model",
@@ -710,8 +766,39 @@ export const proportionsTests = [
       const E = P.map((x) => N * x),
         q = sum(O.map((x, i) => (x - E[i]) ** 2 / E[i])),
         r = chiSquareReference(q, O.length - 1);
+      const observed = texShort(q),
+        d = O.length - 1;
       return {
         ...r,
+        summary: {
+          reading: `If the stated probabilities were right, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
+          assumptions: block(
+            "$N$ independent observations each fall into one of $k$ categories. The probabilities of the categories are $\\pi_1^0,\\ldots,\\pi_k^0$, fixed before seeing the data: that is $H_0$. The expected counts must not be too small, because the calculation is an approximation.",
+            undefined,
+            String.raw`N = ${N} \quad k = ${O.length}`,
+          ),
+          extreme: block(
+            "$E_i$ is the expected count of category $i$ under $H_0$. $X^2$ adds up the squared differences between the observed counts $O_i$ and these, each relative to $E_i$. Any departure from the stated probabilities tends to make $X^2$ large, so only large values count as extreme.",
+            String.raw`E_i = N\pi_i^0 \quad X^2 = \sum_i \frac{(O_i-E_i)^2}{E_i} \quad X^2 \ge x^2_{\text{obs}}`,
+            String.raw`x^2_{\text{obs}} = ${observed}`,
+          ),
+          calculation: [
+            block(
+              "The probability we want is a sum over all sets of counts with total $N$ that are extreme. Each has a multinomial probability: the number of ways to place the observations in the categories, times the probability of one such placement.",
+              String.raw`P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme counts}} \frac{N!}{\prod_i O_i!} \prod_i (\pi_i^0)^{O_i}`,
+            ),
+            chiSquareCurve(
+              "$H_0$ fixes every probability here, so this sum could be computed exactly, but it can have very many terms. For large $N$ the scaled differences $(O_i-E_i)/\\sqrt{E_i}$ are close to jointly normal. The differences $O_i-E_i$ add up to 0, so only $\\nu = k-1$ independent directions remain. $X^2$ behaves like a sum of $\\nu$ squared independent standard normal variables, whose density is the $\\chi^2$ distribution, the curve in the plot.",
+              d,
+            ),
+            areaStep(
+              String.raw`\int_{x^2_{\text{obs}}}^{\infty} f_{\nu}(u)\,du`,
+              String.raw`\int_{${observed}}^{\infty} f_{${d}}(u)\,du`,
+              r.pValue,
+              String.raw`\approx`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Specify the multinomial distribution under the null",

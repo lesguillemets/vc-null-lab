@@ -73,7 +73,7 @@ export interface TestSummary {
   readonly calculation: readonly SummaryBlock[];
 }
 export interface TestResult extends CalibrationResult {
-  readonly summary?: TestSummary;
+  readonly summary: TestSummary;
   readonly steps: readonly CalculationStep[];
   readonly warning?: string | null;
 }
