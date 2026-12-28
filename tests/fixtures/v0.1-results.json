@@ -1,0 +1,962 @@
+[
+  {
+    "id": "binomial",
+    "name": "default",
+    "inputs": {
+      "n": "20",
+      "x": "15",
+      "p0": "0.5"
+    },
+    "results": {
+      "two": {
+        "statistic": 15,
+        "pValue": 0.04138946533203118
+      },
+      "greater": {
+        "statistic": 15,
+        "pValue": 0.02069473266601561
+      },
+      "less": {
+        "statistic": 15,
+        "pValue": 0.9940910339355434
+      }
+    }
+  },
+  {
+    "id": "binomial",
+    "name": "modified",
+    "inputs": {
+      "n": "37",
+      "x": "6",
+      "p0": "0.3"
+    },
+    "results": {
+      "two": {
+        "statistic": 6,
+        "pValue": 0.07343467522359898
+      },
+      "greater": {
+        "statistic": 6,
+        "pValue": 0.9827720927903378
+      },
+      "less": {
+        "statistic": 6,
+        "pValue": 0.043967166754930925
+      }
+    }
+  },
+  {
+    "id": "two-prop",
+    "name": "default",
+    "inputs": {
+      "n1": "30",
+      "x1": "20",
+      "n2": "30",
+      "x2": "10"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.581988897471611,
+        "pValue": 0.009823274507519169
+      },
+      "greater": {
+        "statistic": 2.581988897471611,
+        "pValue": 0.0049116372537595845
+      },
+      "less": {
+        "statistic": 2.581988897471611,
+        "pValue": 0.9950883627462405
+      }
+    }
+  },
+  {
+    "id": "two-prop",
+    "name": "modified",
+    "inputs": {
+      "n1": "16",
+      "x1": "2",
+      "n2": "25",
+      "x2": "8"
+    },
+    "results": {
+      "two": {
+        "statistic": -1.4183247728536374,
+        "pValue": 0.15609596733213815
+      },
+      "greater": {
+        "statistic": -1.4183247728536374,
+        "pValue": 0.921952016333931
+      },
+      "less": {
+        "statistic": -1.4183247728536374,
+        "pValue": 0.07804798366606908
+      }
+    }
+  },
+  {
+    "id": "fisher",
+    "name": "default",
+    "inputs": {
+      "n1": "30",
+      "x1": "20",
+      "n2": "30",
+      "x2": "10"
+    },
+    "results": {
+      "two": {
+        "statistic": 20,
+        "pValue": 0.019383188261789763
+      },
+      "greater": {
+        "statistic": 20,
+        "pValue": 0.009691594130894885
+      },
+      "less": {
+        "statistic": 20,
+        "pValue": 0.9979413160304099
+      }
+    }
+  },
+  {
+    "id": "fisher",
+    "name": "modified",
+    "inputs": {
+      "n1": "16",
+      "x1": "2",
+      "n2": "25",
+      "x2": "8"
+    },
+    "results": {
+      "two": {
+        "statistic": 2,
+        "pValue": 0.26537661680755925
+      },
+      "greater": {
+        "statistic": 2,
+        "pValue": 0.9679275898788046
+      },
+      "less": {
+        "statistic": 2,
+        "pValue": 0.14784180494366775
+      }
+    }
+  },
+  {
+    "id": "coin-lrt",
+    "name": "default",
+    "inputs": {
+      "n1": "30",
+      "x1": "20",
+      "n2": "30",
+      "x2": "10"
+    },
+    "results": {
+      "greater": {
+        "statistic": 6.7959614718159,
+        "pValue": 0.00913643062069655
+      }
+    }
+  },
+  {
+    "id": "coin-lrt",
+    "name": "modified",
+    "inputs": {
+      "n1": "16",
+      "x1": "2",
+      "n2": "25",
+      "x2": "8"
+    },
+    "results": {
+      "greater": {
+        "statistic": 2.15388289296596,
+        "pValue": 0.14220984001806447
+      }
+    }
+  },
+  {
+    "id": "mcnemar",
+    "name": "default",
+    "inputs": {
+      "b": "4",
+      "c": "14",
+      "aa": "20",
+      "nn": "22"
+    },
+    "results": {
+      "two": {
+        "statistic": 4,
+        "pValue": 0.03088378906250001
+      },
+      "greater": {
+        "statistic": 4,
+        "pValue": 0.9962310791015571
+      },
+      "less": {
+        "statistic": 4,
+        "pValue": 0.015441894531250016
+      }
+    }
+  },
+  {
+    "id": "mcnemar",
+    "name": "modified",
+    "inputs": {
+      "b": "1",
+      "c": "9",
+      "aa": "12",
+      "nn": "7"
+    },
+    "results": {
+      "two": {
+        "statistic": 1,
+        "pValue": 0.02148437499999995
+      },
+      "greater": {
+        "statistic": 1,
+        "pValue": 0.9990234375000003
+      },
+      "less": {
+        "statistic": 1,
+        "pValue": 0.010742187499999976
+      }
+    }
+  },
+  {
+    "id": "pearson-chi",
+    "name": "default",
+    "inputs": {
+      "table": "18, 12, 10\n10, 16, 14\n5, 10, 25"
+    },
+    "results": {
+      "greater": {
+        "statistic": 16.679621130748952,
+        "pValue": 0.002230510947268949
+      }
+    }
+  },
+  {
+    "id": "pearson-chi",
+    "name": "modified",
+    "inputs": {
+      "table": "3, 9\n12, 2\n7, 6"
+    },
+    "results": {
+      "greater": {
+        "statistic": 9.738827349121465,
+        "pValue": 0.0076778656963916465
+      }
+    }
+  },
+  {
+    "id": "gof",
+    "name": "default",
+    "inputs": {
+      "counts": "24, 18, 32, 26",
+      "probs": "0.25, 0.25, 0.25, 0.25"
+    },
+    "results": {
+      "greater": {
+        "statistic": 4,
+        "pValue": 0.26146412994911084
+      }
+    }
+  },
+  {
+    "id": "gof",
+    "name": "modified",
+    "inputs": {
+      "counts": "15, 12, 23",
+      "probs": "0.2, 0.3, 0.5"
+    },
+    "results": {
+      "greater": {
+        "statistic": 3.2600000000000002,
+        "pValue": 0.1959295741269087
+      }
+    }
+  },
+  {
+    "id": "one-z",
+    "name": "default",
+    "inputs": {
+      "n": "20",
+      "m": "5.5",
+      "mu": "5",
+      "sigma": "1"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.23606797749979,
+        "pValue": 0.025347318677468002
+      },
+      "greater": {
+        "statistic": 2.23606797749979,
+        "pValue": 0.012673659338734001
+      },
+      "less": {
+        "statistic": 2.23606797749979,
+        "pValue": 0.987326340661266
+      }
+    }
+  },
+  {
+    "id": "one-z",
+    "name": "modified",
+    "inputs": {
+      "n": "13",
+      "m": "3.5",
+      "mu": "4",
+      "sigma": "1.7"
+    },
+    "results": {
+      "two": {
+        "statistic": -1.0604562574894085,
+        "pValue": 0.2889370800737946
+      },
+      "greater": {
+        "statistic": -1.0604562574894085,
+        "pValue": 0.8555314599631028
+      },
+      "less": {
+        "statistic": -1.0604562574894085,
+        "pValue": 0.1444685400368973
+      }
+    }
+  },
+  {
+    "id": "one-t",
+    "name": "default",
+    "inputs": {
+      "a": "4.2, 5.1, 6.3, 5.8, 4.9, 7.0",
+      "mu": "5"
+    },
+    "results": {
+      "two": {
+        "statistic": 1.3242443839434632,
+        "pValue": 0.24272420694771435
+      },
+      "greater": {
+        "statistic": 1.3242443839434632,
+        "pValue": 0.12136210347385717
+      },
+      "less": {
+        "statistic": 1.3242443839434632,
+        "pValue": 0.8786378965261428
+      }
+    }
+  },
+  {
+    "id": "one-t",
+    "name": "modified",
+    "inputs": {
+      "a": "0, 1, 3, 3, 4",
+      "mu": "2"
+    },
+    "results": {
+      "two": {
+        "statistic": 0.2721655269759089,
+        "pValue": 0.7989658591927775
+      },
+      "greater": {
+        "statistic": 0.2721655269759089,
+        "pValue": 0.39948292959638876
+      },
+      "less": {
+        "statistic": 0.2721655269759089,
+        "pValue": 0.6005170704036112
+      }
+    }
+  },
+  {
+    "id": "paired",
+    "name": "default",
+    "inputs": {
+      "a": "4, 5, 6, 5, 7, 6",
+      "b": "5, 6, 6, 7, 8, 7",
+      "mu": "0"
+    },
+    "results": {
+      "two": {
+        "statistic": 3.8729833462074166,
+        "pValue": 0.011724811003954632
+      },
+      "greater": {
+        "statistic": 3.8729833462074166,
+        "pValue": 0.005862405501977316
+      },
+      "less": {
+        "statistic": 3.8729833462074166,
+        "pValue": 0.9941375944980226
+      }
+    }
+  },
+  {
+    "id": "paired",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 4, 3, 9, 6",
+      "b": "0, 2, 4, 6, 3",
+      "mu": "0"
+    },
+    "results": {
+      "two": {
+        "statistic": -2.138089935299395,
+        "pValue": 0.09930068321372693
+      },
+      "greater": {
+        "statistic": -2.138089935299395,
+        "pValue": 0.9503496583931366
+      },
+      "less": {
+        "statistic": -2.138089935299395,
+        "pValue": 0.04965034160686346
+      }
+    }
+  },
+  {
+    "id": "welch",
+    "name": "default",
+    "inputs": {
+      "a": "4.2, 5.1, 6.3, 5.8, 4.9, 7.0",
+      "b": "3.2, 4.2, 4.6, 3.9, 5.5, 4.0"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.5263997798886955,
+        "pValue": 0.03160805073178262
+      },
+      "greater": {
+        "statistic": 2.5263997798886955,
+        "pValue": 0.01580402536589131
+      },
+      "less": {
+        "statistic": 2.5263997798886955,
+        "pValue": 0.9841959746341087
+      }
+    }
+  },
+  {
+    "id": "welch",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 4, 8, 10",
+      "b": "2, 2, 3, 2, 4, 3"
+    },
+    "results": {
+      "two": {
+        "statistic": 1.5092614804288078,
+        "pValue": 0.2237478525737557
+      },
+      "greater": {
+        "statistic": 1.5092614804288078,
+        "pValue": 0.11187392628687785
+      },
+      "less": {
+        "statistic": 1.5092614804288078,
+        "pValue": 0.8881260737131221
+      }
+    }
+  },
+  {
+    "id": "pooled",
+    "name": "default",
+    "inputs": {
+      "a": "4.2, 5.1, 6.3, 5.8, 4.9, 7.0",
+      "b": "3.2, 4.2, 4.6, 3.9, 5.5, 4.0"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.5263997798886955,
+        "pValue": 0.03005582089899706
+      },
+      "greater": {
+        "statistic": 2.5263997798886955,
+        "pValue": 0.01502791044949853
+      },
+      "less": {
+        "statistic": 2.5263997798886955,
+        "pValue": 0.9849720895505014
+      }
+    }
+  },
+  {
+    "id": "pooled",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 4, 8, 10",
+      "b": "2, 2, 3, 2, 4, 3"
+    },
+    "results": {
+      "two": {
+        "statistic": 1.8720683748196805,
+        "pValue": 0.0980946287530183
+      },
+      "greater": {
+        "statistic": 1.8720683748196805,
+        "pValue": 0.04904731437650915
+      },
+      "less": {
+        "statistic": 1.8720683748196805,
+        "pValue": 0.9509526856234909
+      }
+    }
+  },
+  {
+    "id": "variance",
+    "name": "default",
+    "inputs": {
+      "a": "4, 5, 8, 6, 7, 10, 3",
+      "sigma": "1.5"
+    },
+    "results": {
+      "two": {
+        "statistic": 15.492063492063494,
+        "pValue": 0.03351228415351268
+      },
+      "greater": {
+        "statistic": 15.492063492063494,
+        "pValue": 0.01675614207675634
+      },
+      "less": {
+        "statistic": 15.492063492063494,
+        "pValue": 0.9832438579232436
+      }
+    }
+  },
+  {
+    "id": "variance",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 3, 5, 7, 9",
+      "sigma": "4.2"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.2675736961451247,
+        "pValue": 0.6266423283302475
+      },
+      "greater": {
+        "statistic": 2.2675736961451247,
+        "pValue": 0.6866788358348763
+      },
+      "less": {
+        "statistic": 2.2675736961451247,
+        "pValue": 0.31332116416512373
+      }
+    }
+  },
+  {
+    "id": "f-variance",
+    "name": "default",
+    "inputs": {
+      "a": "4.2, 5.1, 6.3, 5.8, 4.9, 7.0",
+      "b": "3.2, 4.2, 4.6, 3.9, 5.5, 4.0"
+    },
+    "results": {
+      "two": {
+        "statistic": 1.740470852017937,
+        "pValue": 0.5578562527873806
+      },
+      "greater": {
+        "statistic": 1.740470852017937,
+        "pValue": 0.2789281263936903
+      },
+      "less": {
+        "statistic": 1.740470852017937,
+        "pValue": 0.72107187360631
+      }
+    }
+  },
+  {
+    "id": "f-variance",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 4, 8, 10",
+      "b": "2, 2, 3, 2, 4, 3"
+    },
+    "results": {
+      "two": {
+        "statistic": 24.374999999999996,
+        "pValue": 0.0041241858263048195
+      },
+      "greater": {
+        "statistic": 24.374999999999996,
+        "pValue": 0.0020620929131524098
+      },
+      "less": {
+        "statistic": 24.374999999999996,
+        "pValue": 0.9979379070868476
+      }
+    }
+  },
+  {
+    "id": "anova",
+    "name": "default",
+    "inputs": {
+      "a": "5, 6, 7, 7, 5, 6",
+      "b": "7, 8, 7, 9, 8, 8",
+      "c": "5, 4, 6, 4, 5, 6"
+    },
+    "results": {
+      "greater": {
+        "statistic": 17.153846153846153,
+        "pValue": 0.00013299164680705095
+      }
+    }
+  },
+  {
+    "id": "anova",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 4, 6",
+      "b": "2, 5, 7, 6",
+      "c": "3, 3, 4, 5, 8"
+    },
+    "results": {
+      "greater": {
+        "statistic": 0.3214285714285714,
+        "pValue": 0.7331038407659106
+      }
+    }
+  },
+  {
+    "id": "pearson-r",
+    "name": "default",
+    "inputs": {
+      "x": "1, 2, 3, 4, 5, 6, 7, 8",
+      "y": "2, 1, 3, 5, 3, 6, 4, 8"
+    },
+    "results": {
+      "two": {
+        "statistic": 3.5482621005819492,
+        "pValue": 0.012097434852593819
+      },
+      "greater": {
+        "statistic": 3.5482621005819492,
+        "pValue": 0.0060487174262969096
+      },
+      "less": {
+        "statistic": 3.5482621005819492,
+        "pValue": 0.9939512825737031
+      }
+    }
+  },
+  {
+    "id": "pearson-r",
+    "name": "modified",
+    "inputs": {
+      "x": "1, 2, 3, 4, 6",
+      "y": "6, 4, 5, 3, 2"
+    },
+    "results": {
+      "two": {
+        "statistic": -3.666666666666666,
+        "pValue": 0.035081514715481966
+      },
+      "greater": {
+        "statistic": -3.666666666666666,
+        "pValue": 0.982459242642259
+      },
+      "less": {
+        "statistic": -3.666666666666666,
+        "pValue": 0.017540757357740983
+      }
+    }
+  },
+  {
+    "id": "spearman",
+    "name": "default",
+    "inputs": {
+      "x": "1, 2, 3, 4, 5, 6, 7",
+      "y": "2, 1, 4, 3, 6, 5, 7"
+    },
+    "results": {
+      "two": {
+        "statistic": 0.892857142857,
+        "pValue": 0.012301587301587303
+      },
+      "greater": {
+        "statistic": 0.892857142857,
+        "pValue": 0.0061507936507936515
+      },
+      "less": {
+        "statistic": 0.892857142857,
+        "pValue": 0.9966269841269841
+      }
+    }
+  },
+  {
+    "id": "spearman",
+    "name": "modified",
+    "inputs": {
+      "x": "1, 2, 2, 4, 6",
+      "y": "6, 4, 5, 3, 2"
+    },
+    "results": {
+      "two": {
+        "statistic": -0.974679434481,
+        "pValue": 0.03333333333333333
+      },
+      "greater": {
+        "statistic": -0.974679434481,
+        "pValue": 1
+      },
+      "less": {
+        "statistic": -0.974679434481,
+        "pValue": 0.016666666666666666
+      }
+    }
+  },
+  {
+    "id": "regression",
+    "name": "default",
+    "inputs": {
+      "x": "1, 2, 3, 4, 5, 6, 7, 8",
+      "y": "2, 1, 3, 5, 3, 6, 4, 8",
+      "beta": "0"
+    },
+    "results": {
+      "two": {
+        "statistic": 3.5482621005819484,
+        "pValue": 0.012097434852593826
+      },
+      "greater": {
+        "statistic": 3.5482621005819484,
+        "pValue": 0.006048717426296913
+      },
+      "less": {
+        "statistic": 3.5482621005819484,
+        "pValue": 0.9939512825737031
+      }
+    }
+  },
+  {
+    "id": "regression",
+    "name": "modified",
+    "inputs": {
+      "x": "1, 2, 3, 4, 6",
+      "y": "6, 4, 5, 3, 2",
+      "beta": "-0.3"
+    },
+    "results": {
+      "two": {
+        "statistic": -2.186666666666666,
+        "pValue": 0.1166179044804788
+      },
+      "greater": {
+        "statistic": -2.186666666666666,
+        "pValue": 0.9416910477597606
+      },
+      "less": {
+        "statistic": -2.186666666666666,
+        "pValue": 0.0583089522402394
+      }
+    }
+  },
+  {
+    "id": "mann-whitney",
+    "name": "default",
+    "inputs": {
+      "a": "5, 7, 8, 9, 10",
+      "b": "2, 4, 5, 6, 8"
+    },
+    "results": {
+      "two": {
+        "statistic": 21,
+        "pValue": 0.09523809523809523
+      },
+      "greater": {
+        "statistic": 21,
+        "pValue": 0.047619047619047616
+      },
+      "less": {
+        "statistic": 21,
+        "pValue": 0.9761904761904763
+      }
+    }
+  },
+  {
+    "id": "mann-whitney",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 2, 2, 3",
+      "b": "2, 3, 4, 5, 7"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.5,
+        "pValue": 0.07936507936507936
+      },
+      "greater": {
+        "statistic": 2.5,
+        "pValue": 0.9920634920634921
+      },
+      "less": {
+        "statistic": 2.5,
+        "pValue": 0.05555555555555555
+      }
+    }
+  },
+  {
+    "id": "wilcoxon",
+    "name": "default",
+    "inputs": {
+      "a": "4, 6, 5, 8, 7, 10, 9, 6",
+      "b": "7, 7, 7, 6, 9, 11, 12, 5"
+    },
+    "results": {
+      "two": {
+        "statistic": 29,
+        "pValue": 0.15625
+      },
+      "greater": {
+        "statistic": 29,
+        "pValue": 0.078125
+      },
+      "less": {
+        "statistic": 29,
+        "pValue": 0.95703125
+      }
+    }
+  },
+  {
+    "id": "wilcoxon",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 2, 2, 3, 4",
+      "b": "2, 1, 2, 5, 6"
+    },
+    "results": {
+      "two": {
+        "statistic": 8.5,
+        "pValue": 0.375
+      },
+      "greater": {
+        "statistic": 8.5,
+        "pValue": 0.1875
+      },
+      "less": {
+        "statistic": 8.5,
+        "pValue": 0.9375
+      }
+    }
+  },
+  {
+    "id": "sign",
+    "name": "default",
+    "inputs": {
+      "a": "4, 6, 5, 8, 7, 10, 9, 6",
+      "b": "7, 7, 7, 6, 9, 11, 12, 5"
+    },
+    "results": {
+      "two": {
+        "statistic": 6,
+        "pValue": 0.2890624999999997
+      },
+      "greater": {
+        "statistic": 6,
+        "pValue": 0.14453124999999992
+      },
+      "less": {
+        "statistic": 6,
+        "pValue": 0.9648437500000019
+      }
+    }
+  },
+  {
+    "id": "sign",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 2, 2, 3, 4",
+      "b": "2, 1, 2, 5, 6"
+    },
+    "results": {
+      "two": {
+        "statistic": 3,
+        "pValue": 0.6249999999999993
+      },
+      "greater": {
+        "statistic": 3,
+        "pValue": 0.31249999999999967
+      },
+      "less": {
+        "statistic": 3,
+        "pValue": 0.937499999999998
+      }
+    }
+  },
+  {
+    "id": "kruskal",
+    "name": "default",
+    "inputs": {
+      "a": "5, 6, 7, 7, 5, 6",
+      "b": "7, 8, 7, 9, 8, 8",
+      "c": "5, 4, 6, 4, 5, 6"
+    },
+    "results": {
+      "greater": {
+        "statistic": 11.988579586009996,
+        "pValue": 0.0024929468533857538
+      }
+    }
+  },
+  {
+    "id": "kruskal",
+    "name": "modified",
+    "inputs": {
+      "a": "1, 4, 6",
+      "b": "2, 5, 7, 6",
+      "c": "3, 3, 4, 5, 8"
+    },
+    "results": {
+      "greater": {
+        "statistic": 0.634515366430265,
+        "pValue": 0.728143100693778
+      }
+    }
+  },
+  {
+    "id": "permutation",
+    "name": "default",
+    "inputs": {
+      "a": "4, 6, 7, 8, 10",
+      "b": "2, 4, 4, 5, 7"
+    },
+    "results": {
+      "two": {
+        "statistic": 2.6,
+        "pValue": 0.1111111111111111
+      },
+      "greater": {
+        "statistic": 2.6,
+        "pValue": 0.05555555555555555
+      },
+      "less": {
+        "statistic": 2.6,
+        "pValue": 0.9722222222222221
+      }
+    }
+  },
+  {
+    "id": "permutation",
+    "name": "modified",
+    "inputs": {
+      "a": "1.2, 2.4, 4, 7",
+      "b": "0, 4, 2, 4, 5"
+    },
+    "results": {
+      "two": {
+        "statistic": 0.65,
+        "pValue": 0.6984126984126986
+      },
+      "greater": {
+        "statistic": 0.65,
+        "pValue": 0.3492063492063492
+      },
+      "less": {
+        "statistic": 0.65,
+        "pValue": 0.6746031746031745
+      }
+    }
+  }
+]

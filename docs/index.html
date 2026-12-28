@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#12282b">
+    <title>The Null Laboratory — Statistical tests, derived</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="mark">H₀</span>
+        <div>
+          <strong>The Null Laboratory</strong>
+          <small>Statistical tests, derived</small>
+        </div>
+      </div>
+      <button type="button" id="menu" class="mobile" aria-label="Toggle test index">Test index</button>
+      <a href="#overview" id="overview-link">Framework</a>
+    </header>
+    <div class="layout">
+      <aside id="sidebar">
+        <div class="side-intro">
+          <label for="search">Find a test</label>
+          <input id="search" type="search" placeholder="Search tests or distributions…">
+        </div>
+        <nav id="nav" aria-label="Statistical tests"></nav>
+        <div class="side-foot">All computations run locally.<br>No data are uploaded.</div>
+      </aside>
+      <main id="main" tabindex="-1"></main>
+    </div>
+    <script type="module" src="./js/ui/app.js"></script>
+  </body>
+</html>

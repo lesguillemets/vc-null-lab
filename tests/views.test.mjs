@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { defaultInputs } from "../docs/js/core/inputs.js";
+import { TAILS } from "../docs/js/core/types.js";
+import { getTest, tests } from "../docs/js/tests/index.js";
+import { LabState } from "../docs/js/ui/state.js";
+import { coinComparison, navigation, overview, resultView, testPage } from "../docs/js/ui/views.js";
+
+test("overview and search use the full catalogue", () => {
+  assert.match(overview(), /23 tests/);
+  for (const definition of tests) assert.ok(overview().includes(`href="#${definition.id}"`));
+  assert.match(navigation("Fisher", "fisher"), /aria-current="page"/);
+  assert.match(navigation("not-a-test", "overview"), /No matching tests/);
+});
+
+for (const definition of tests) {
+  test(`${definition.id}: test view and all supported plots`, () => {
+    const inputs = defaultInputs(definition);
+    const page = testPage(definition, { inputs, tail: "two" });
+    assert.match(page, /id="reset"/);
+    assert.match(page, /id="result"/);
+    for (const tail of definition.tails ? TAILS : ["greater"]) {
+      const result = definition.calculate(inputs, tail);
+      const { html, steps } = resultView(result);
+      assert.ok(result.steps.length >= 4);
+      for (const step of result.steps) {
+        assert.ok(step.explanation.length >= 70, "Step explains why the calculation is justified");
+        assert.match(step.formula, /[=∼≈≤≥]/u, "Step has a symbolic expression");
+        assert.ok(step.value.length > 0, "Step has a numerical evaluation");
+      }
+      assert.equal((steps.match(/class="worked-equation"/g) ?? []).length, result.steps.length);
+      assert.equal((steps.match(/class="worked-value"/g) ?? []).length, result.steps.length);
+      assert.equal((steps.match(/class="step-reason"/g) ?? []).length, result.steps.length);
+      assert.doesNotMatch(steps, /NaN|undefined/);
+      assert.match(html, /<svg/);
+      assert.match(html, /p-value/);
+      assert.doesNotMatch(html, /NaN|Infinity/);
+      assert.match(steps, /From data to p-value/);
+    }
+  });
+}
+
+test("coin data are shared, tails are independent and reset propagates", () => {
+  const state = new LabState();
+  const score = getTest("two-prop");
+  const fisher = getTest("fisher");
+  state.setField(score, "x1", "17");
+  state.setTail(score, "less");
+  assert.equal(state.get(fisher).inputs.x1, "17");
+  assert.equal(state.get(fisher).tail, "two");
+  assert.match(coinComparison(score, state.get(score)), /Three|three null calibrations/);
+  state.reset(fisher);
+  assert.equal(state.get(score).inputs.x1, "20");
+  assert.equal(state.get(score).tail, "less");
+});
+
+test("user-entered HTML is escaped in a test page", () => {
+  const definition = getTest("one-t");
+  const inputs = defaultInputs(definition);
+  inputs.a = "</textarea><script>alert('x')</script>";
+  const html = testPage(definition, { inputs, tail: "two" });
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.match(html, /&lt;\/textarea&gt;/);
+});

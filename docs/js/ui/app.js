@@ -1,0 +1,87 @@
+import { TAILS } from "../core/types.js";
+import { getTest } from "../tests/index.js";
+import { errorMessage, escapeHtml } from "./html.js";
+import { isCoinTest, LabState } from "./state.js";
+import { coinComparison, navigation, overview, resultView, testPage } from "./views.js";
+function element(selector) {
+    const value = document.querySelector(selector);
+    if (!value)
+        throw new Error(`Missing page element: ${selector}`);
+    return value;
+}
+function isTail(value) {
+    return TAILS.some((tail) => tail === value);
+}
+const state = new LabState();
+const route = () => location.hash.slice(1) || "overview";
+function renderNavigation() {
+    element("#nav").innerHTML = navigation(element("#search").value, route());
+}
+function update(test) {
+    const result = element("#result");
+    const calculations = element("#calc");
+    const comparison = document.querySelector("#coin-compare");
+    try {
+        const current = state.get(test);
+        const view = resultView(test.calculate(current.inputs, current.tail));
+        result.innerHTML = view.html;
+        calculations.innerHTML = view.steps;
+        if (comparison && isCoinTest(test.id))
+            comparison.innerHTML = coinComparison(test, current);
+    }
+    catch (error) {
+        result.innerHTML = `<div class="error">${escapeHtml(errorMessage(error))}</div>`;
+        calculations.innerHTML =
+            '<p class="subtle">The numerical derivation will appear when the inputs are valid.</p>';
+        if (comparison)
+            comparison.innerHTML = "";
+    }
+}
+function renderTest(test) {
+    element("#main").innerHTML = testPage(test, state.get(test));
+    element("#reset").addEventListener("click", () => {
+        state.reset(test);
+        renderTest(test);
+    });
+    document
+        .querySelectorAll("[data-key]")
+        .forEach((input) => {
+        input.addEventListener("input", () => {
+            const key = input.dataset.key;
+            if (!key)
+                return;
+            state.setField(test, key, input.value);
+            update(test);
+        });
+    });
+    if (test.tails) {
+        const select = element("#tail");
+        select.addEventListener("change", () => {
+            if (!isTail(select.value))
+                return;
+            state.setTail(test, select.value);
+            update(test);
+        });
+    }
+    update(test);
+}
+function render() {
+    const test = getTest(route());
+    if (test)
+        renderTest(test);
+    else
+        element("#main").innerHTML = overview();
+    renderNavigation();
+    element("#sidebar").classList.remove("open");
+    element("#menu").setAttribute("aria-expanded", "false");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    document.title = `${test?.name ?? "Statistical tests, derived"} — The Null Laboratory`;
+}
+element("#menu").addEventListener("click", () => {
+    const sidebar = element("#sidebar");
+    sidebar.classList.toggle("open");
+    element("#menu").setAttribute("aria-expanded", String(sidebar.classList.contains("open")));
+});
+element("#search").addEventListener("input", renderNavigation);
+window.addEventListener("hashchange", render);
+render();
