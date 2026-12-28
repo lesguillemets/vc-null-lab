@@ -459,6 +459,18 @@ main {
 #summary .with-data .worked-label {
   margin: 0;
 }
+#summary details {
+  margin: 8px 0 0 18px;
+}
+#summary details > summary {
+  font-size: 0.93rem;
+}
+#summary details .with-data {
+  margin-bottom: 12px;
+}
+#summary details[open] > summary {
+  margin-bottom: 8px;
+}
 #summary .extreme {
   border-color: var(--tail);
   color: var(--tail);

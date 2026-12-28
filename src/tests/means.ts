@@ -22,7 +22,7 @@ import {
   sum,
   variance,
 } from "../core/statistics.js";
-import { block, share, texNumber, texShort } from "../core/summary.js";
+import { block, share, symmetricRegion, texNumber, texShort } from "../core/summary.js";
 import { threeGroupFields, twoSampleFields } from "./shared.js";
 export const meansTests = [
   defineTest({
@@ -119,31 +119,14 @@ export const meansTests = [
       const se = s / Math.sqrt(n),
         r = studentReference((m - v.mu) / se, n - 1, tail);
       const mu = texNumber(v.mu),
-        observed = texShort(r.statistic),
-        cut = texShort(tail === "two" ? Math.abs(r.statistic) : r.statistic),
-        [closeness, region, regionValue, area, areaValue] = {
-          two: [
-            "at least as far from 0 as ours",
-            String.raw`|T| \ge |t_{\text{obs}}|`,
-            String.raw`|T| \ge ${cut}`,
-            String.raw`2\int_{|t_{\text{obs}}|}^{\infty} f_{n-1}(u)\,du`,
-            String.raw`2\int_{${cut}}^{\infty} f_{${n - 1}}(u)\,du`,
-          ],
-          greater: [
-            "at least as large as ours",
-            String.raw`T \ge t_{\text{obs}}`,
-            String.raw`T \ge ${cut}`,
-            String.raw`\int_{t_{\text{obs}}}^{\infty} f_{n-1}(u)\,du`,
-            String.raw`\int_{${cut}}^{\infty} f_{${n - 1}}(u)\,du`,
-          ],
-          less: [
-            "as low as ours or lower",
-            String.raw`T \le t_{\text{obs}}`,
-            String.raw`T \le ${cut}`,
-            String.raw`\int_{-\infty}^{t_{\text{obs}}} f_{n-1}(u)\,du`,
-            String.raw`\int_{-\infty}^{${cut}} f_{${n - 1}}(u)\,du`,
-          ],
-        }[tail];
+        { closeness, region, regionValue, area, areaValue } = symmetricRegion(
+          r.statistic,
+          tail,
+          "T",
+          String.raw`t_{\text{obs}}`,
+          "f_{n-1}",
+          `f_{${n - 1}}`,
+        );
       return {
         ...r,
         summary: {
@@ -156,7 +139,7 @@ export const meansTests = [
           extreme: block(
             `$T$ is the distance of the sample mean from $\\mu_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
             String.raw`T = \frac{\bar{X}-\mu_0}{S/\sqrt{n}} \quad ${region}`,
-            String.raw`t_{\text{obs}} = ${observed} \quad ${regionValue}`,
+            String.raw`t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
           ),
           calculation: [
             block(

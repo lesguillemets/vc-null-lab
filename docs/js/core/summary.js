@@ -1,14 +1,13 @@
 /** Helpers for the short account of a p-value: assumptions, extreme outcomes, calculation. */
+import { logChoose } from "./distributions.js";
 import { formatNumber } from "./statistics.js";
-export const block = (text, formula, value) => ({
-    text,
-    formula,
-    value,
-});
+export const block = (text, formula, value, detail) => ({ text, formula, value, detail });
 /** A number as TeX, with powers of ten written out. */
 export function texNumber(x) {
     const [digits, exponent] = formatNumber(x).split("e");
-    return exponent === undefined ? digits : String.raw `${digits} \times 10^{${Number(exponent)}}`;
+    return exponent === undefined
+        ? digits
+        : String.raw `${Number(digits)} \times 10^{${Number(exponent)}}`;
 }
 /** Three significant digits, for running text. */
 export const texShort = (x) => texNumber(Number(x.toPrecision(3)));
@@ -36,4 +35,42 @@ export function tailConditions(points) {
     if (last < points.length - 1)
         conditions.push(String.raw `k \ge ${points[last + 1].x}`);
     return conditions;
+}
+/** The selected counts as one TeX condition, such as `k \le 5 \text{ or } k \ge 15`. */
+export const extremeCounts = (points) => tailConditions(points).join(String.raw ` \text{ or } `) || String.raw `\text{every } k`;
+/** `C(n,k) = …`, rounded once the count is too long to read. */
+export function texChoose(n, k) {
+    const count = Math.exp(logChoose(n, k));
+    return `C(${n},${k}) ${count < 1e9 ? `= ${Math.round(count)}` : String.raw `\approx ${texNumber(count)}`}`;
+}
+/** A number as the base of a power. */
+export function texBase(x) {
+    const tex = texNumber(x);
+    return tex.includes("times") ? `(${tex})` : tex;
+}
+/** The extreme region of a statistic with a symmetric continuous reference, and the area over it. */
+export function symmetricRegion(statistic, tail, variable, observed, density, densityValue = density) {
+    const cut = texShort(tail === "two" ? Math.abs(statistic) : statistic);
+    const parts = (at, curve) => ({
+        two: (bound) => [
+            String.raw `|${variable}| \ge ${bound}`,
+            String.raw `2\int_{${bound}}^{\infty} ${curve}(u)\,du`,
+        ],
+        greater: (bound) => [
+            String.raw `${variable} \ge ${bound}`,
+            String.raw `\int_{${bound}}^{\infty} ${curve}(u)\,du`,
+        ],
+        less: (bound) => [
+            String.raw `${variable} \le ${bound}`,
+            String.raw `\int_{-\infty}^{${bound}} ${curve}(u)\,du`,
+        ],
+    })[tail](at);
+    const [region, area] = parts(tail === "two" ? `|${observed}|` : observed, density);
+    const [regionValue, areaValue] = parts(cut, densityValue);
+    const closeness = {
+        two: "at least as far from 0 as ours",
+        greater: "at least as large as ours",
+        less: "as low as ours or lower",
+    }[tail];
+    return { closeness, region, regionValue, area, areaValue };
 }

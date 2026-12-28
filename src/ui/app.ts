@@ -29,7 +29,12 @@ function update(test: StatisticalTest): void {
     const current = state.get(test);
     const view = resultView(test.calculate(current.inputs, current.tail));
     result.innerHTML = view.html;
+    // Keep the reader's opened steps open while the numbers change.
+    const open = [...summary.querySelectorAll("details")].map((details) => details.open);
     summary.innerHTML = view.summary;
+    summary.querySelectorAll("details").forEach((details, i) => {
+      details.open = open[i] ?? false;
+    });
     calculations.innerHTML = view.steps;
     if (comparison && isCoinTest(test.id)) comparison.innerHTML = coinComparison(test, current);
   } catch (error) {

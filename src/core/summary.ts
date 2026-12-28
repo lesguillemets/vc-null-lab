@@ -1,17 +1,21 @@
 /** Helpers for the short account of a p-value: assumptions, extreme outcomes, calculation. */
+import { logChoose } from "./distributions.js";
 import { formatNumber } from "./statistics.js";
-import type { SelectedMass, SummaryBlock } from "./types.js";
+import type { SelectedMass, SummaryBlock, Tail } from "./types.js";
 
-export const block = (text: string, formula?: string, value?: string): SummaryBlock => ({
-  text,
-  formula,
-  value,
-});
+export const block = (
+  text: string,
+  formula?: string,
+  value?: string,
+  detail?: SummaryBlock["detail"],
+): SummaryBlock => ({ text, formula, value, detail });
 
 /** A number as TeX, with powers of ten written out. */
 export function texNumber(x: number): string {
   const [digits, exponent] = formatNumber(x).split("e");
-  return exponent === undefined ? digits : String.raw`${digits} \times 10^{${Number(exponent)}}`;
+  return exponent === undefined
+    ? digits
+    : String.raw`${Number(digits)} \times 10^{${Number(exponent)}}`;
 }
 /** Three significant digits, for running text. */
 export const texShort = (x: number): string => texNumber(Number(x.toPrecision(3)));
@@ -37,4 +41,55 @@ export function tailConditions(points: readonly SelectedMass[]): string[] {
   if (first > 0) conditions.push(String.raw`k \le ${points[first - 1].x}`);
   if (last < points.length - 1) conditions.push(String.raw`k \ge ${points[last + 1].x}`);
   return conditions;
+}
+/** The selected counts as one TeX condition, such as `k \le 5 \text{ or } k \ge 15`. */
+export const extremeCounts = (points: readonly SelectedMass[]): string =>
+  tailConditions(points).join(String.raw` \text{ or } `) || String.raw`\text{every } k`;
+
+/** `C(n,k) = …`, rounded once the count is too long to read. */
+export function texChoose(n: number, k: number): string {
+  const count = Math.exp(logChoose(n, k));
+  return `C(${n},${k}) ${
+    count < 1e9 ? `= ${Math.round(count)}` : String.raw`\approx ${texNumber(count)}`
+  }`;
+}
+/** A number as the base of a power. */
+export function texBase(x: number): string {
+  const tex = texNumber(x);
+  return tex.includes("times") ? `(${tex})` : tex;
+}
+
+/** The extreme region of a statistic with a symmetric continuous reference, and the area over it. */
+export function symmetricRegion(
+  statistic: number,
+  tail: Tail,
+  variable: string,
+  observed: string,
+  density: string,
+  densityValue = density,
+) {
+  const cut = texShort(tail === "two" ? Math.abs(statistic) : statistic);
+  const parts = (at: string, curve: string) =>
+    ({
+      two: (bound: string) => [
+        String.raw`|${variable}| \ge ${bound}`,
+        String.raw`2\int_{${bound}}^{\infty} ${curve}(u)\,du`,
+      ],
+      greater: (bound: string) => [
+        String.raw`${variable} \ge ${bound}`,
+        String.raw`\int_{${bound}}^{\infty} ${curve}(u)\,du`,
+      ],
+      less: (bound: string) => [
+        String.raw`${variable} \le ${bound}`,
+        String.raw`\int_{-\infty}^{${bound}} ${curve}(u)\,du`,
+      ],
+    })[tail](at);
+  const [region, area] = parts(tail === "two" ? `|${observed}|` : observed, density);
+  const [regionValue, areaValue] = parts(cut, densityValue);
+  const closeness = {
+    two: "at least as far from 0 as ours",
+    greater: "at least as large as ours",
+    less: "as low as ours or lower",
+  }[tail];
+  return { closeness, region, regionValue, area, areaValue };
 }

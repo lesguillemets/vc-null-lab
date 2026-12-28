@@ -223,6 +223,10 @@ function summaryBlock(item: SummaryBlock, className = "equation"): string {
     item.value
       ? `<div class="with-data"><span class="worked-label">With these data</span>${displayMath(item.value)}</div>`
       : ""
+  }${
+    item.detail
+      ? `<details><summary>${esc(item.detail.title)}</summary>${item.detail.blocks.map((part) => summaryBlock(part)).join("")}</details>`
+      : ""
   }`;
 }
 function summaryView(summary: TestSummary, pValue: number): string {

@@ -4,7 +4,16 @@ import { binomialMass, hypergeometricMass } from "../core/distributions.js";
 import type { InputValues } from "../core/inputs.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, parseNumberList, sum } from "../core/statistics.js";
-import { block, share, tailConditions, texShort } from "../core/summary.js";
+import {
+  block,
+  extremeCounts,
+  share,
+  symmetricRegion,
+  texBase,
+  texChoose,
+  texNumber,
+  texShort,
+} from "../core/summary.js";
 
 const coinFields = [
   numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
@@ -17,6 +26,18 @@ function coins(v: InputValues<typeof coinFields>) {
   check(x1 <= n1 && x2 <= n2, "Heads cannot exceed tosses.");
   return { p1: x1 / n1, p2: x2 / n2, p: (x1 + x2) / (n1 + n2), ...v };
 }
+const twoCoinAssumptions = (n1: number, n2: number) =>
+  block(
+    "Coin A is tossed $n_1$ times and coin B $n_2$ times. The tosses are independent, and both coins have the same chance of heads: that is $H_0$. We also need $n_1$ and $n_2$ to be large, because the calculation is an approximation.",
+    undefined,
+    String.raw`n_1 = ${n1} \quad n_2 = ${n2}`,
+  );
+/** The exact probability that both large-sample tests approximate. */
+const twoCoinSum = (region: string) =>
+  block(
+    "The probability we want is a sum. Take every pair of counts $(k_1,k_2)$ that is extreme, and add up the probabilities of those pairs. Each is a product of two binomial probabilities, where $\\theta$ is the common chance of heads.",
+    String.raw`P_0(${region}) = \sum_{(k_1,k_2)\colon ${region}} P_{\theta}(K_1=k_1)\,P_{\theta}(K_2=k_2) \\ P_{\theta}(K_j=k) = C(n_j,k)\,\theta^k(1-\theta)^{n_j-k}`,
+  );
 export const proportionsTests = [
   defineTest({
     id: "binomial",
@@ -62,8 +83,73 @@ export const proportionsTests = [
         "K",
         "probability",
       );
+      const { n, x } = v,
+        p0 = texNumber(v.p0),
+        heads = `${texBase(v.p0)}^{${x}}`,
+        tailsPower = `${texBase(1 - v.p0)}^{${n - x}}`,
+        counts = extremeCounts(r.distribution.points),
+        [outcome, rule, region] = {
+          two: [
+            `a number of heads no more likely than ours, ${x},`,
+            "A count is at least as extreme if it is <strong>no more probable</strong> than the observed one. This ranks counts by their probability, not by how far they are from the expected count.",
+            String.raw`P_0(k) \le P_0(x)`,
+          ],
+          greater: [
+            `${x} or more heads`,
+            "A count is at least as extreme if it is at least as large as the observed one.",
+            String.raw`k \ge x`,
+          ],
+          less: [
+            `${x} or fewer heads`,
+            "A count is at least as extreme if it is at most as large as the observed one.",
+            String.raw`k \le x`,
+          ],
+        }[tail];
       return {
         ...r,
+        summary: {
+          reading: `If the chance of heads were $${p0}$, ${n} tosses would give ${outcome} ${share(r.pValue)} of the time.`,
+          assumptions: block(
+            "The coin is tossed $n$ times. The tosses are independent, and each has the same chance of heads, $p_0$: that is $H_0$.",
+            undefined,
+            String.raw`n = ${n} \quad p_0 = ${p0}`,
+          ),
+          extreme: block(
+            `We observed $x$ heads. Let $P_0(k)$ be the probability under $H_0$ of getting $k$ heads. ${rule}`,
+            region,
+            String.raw`x = ${x} \quad ${counts}`,
+          ),
+          calculation: [
+            block(
+              "$P_0(k)$ is the probability of one particular sequence with $k$ heads, times the number of such sequences.",
+              String.raw`P_0(k) = C(n,k)\,p_0^k(1-p_0)^{n-k}`,
+              String.raw`P_0(${x}) = C(${n},${x}) \times ${heads} \times ${tailsPower} \approx ${texShort(pts[x].p)}`,
+              {
+                title: "Show the counting",
+                blocks: [
+                  block(
+                    "The tosses are independent, so the probability of one particular sequence is a product: $p_0$ for each of the $k$ heads and $1-p_0$ for each of the $n-k$ tails.",
+                    "p_0^k(1-p_0)^{n-k}",
+                    String.raw`${heads} \times ${tailsPower} \approx ${texShort(v.p0 ** x * (1 - v.p0) ** (n - x))}`,
+                  ),
+                  block(
+                    "A sequence is fixed by which $k$ of the $n$ tosses are heads, so the number of sequences is",
+                    "C(n,k)",
+                    texChoose(n, x),
+                  ),
+                  block(
+                    "Two different sequences cannot both happen, so their probabilities add. They are all equal, so adding them is multiplying by their number.",
+                  ),
+                ],
+              },
+            ),
+            block(
+              "The p-value is the total probability of the extreme counts, the red bars in the plot.",
+              String.raw`p = \sum_{k\colon ${region}} P_0(k)`,
+              String.raw`p = \sum_{${counts}} P_0(k) \approx ${texShort(r.pValue)}`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Choose a statistic whose sampling law is known",
@@ -73,7 +159,7 @@ export const proportionsTests = [
           ),
           step(
             "Specify the distribution of hypothetical repetitions under H₀",
-            "The null hypothesis fixes p at p₀. If we repeated the experiment n times under that hypothesis, each trial would have success probability p₀. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.",
+            "The null hypothesis fixes p at p₀. In every hypothetical repetition of the experiment, each of the n tosses would have success probability p₀. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.",
             String.raw`H_0\colon p = p_0 \quad \Rightarrow K \sim \mathrm{Binomial}(n,p_0) \quad E_0[K] = np_0`,
             `p₀ = ${f(v.p0)}; E₀[K] = ${f(v.n * v.p0)}`,
           ),
@@ -117,8 +203,36 @@ export const proportionsTests = [
       check(p > 0 && p < 1, "The pooled MLE is on the boundary; the z statistic is undefined.");
       const se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2)),
         r = normalReference((p1 - p2) / se, tail);
+      const { closeness, region, regionValue, area, areaValue } = symmetricRegion(
+        r.statistic,
+        tail,
+        "Z",
+        String.raw`z_{\text{obs}}`,
+        String.raw`\phi`,
+      );
       return {
         ...r,
+        summary: {
+          reading: `If both coins had the same chance of heads, ${share(r.pValue)} of experiments of this size would give a $z$ ${closeness}, according to the normal approximation.`,
+          assumptions: twoCoinAssumptions(n1, n2),
+          extreme: block(
+            `$Z$ is the difference between the two proportions of heads, in units of its standard error. The standard error is estimated from $\\tilde{p}$, the proportion of heads in all tosses together. A result is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`,
+            String.raw`Z = \frac{\hat{p}_1-\hat{p}_2}{\sqrt{\tilde{p}(1-\tilde{p})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} \quad ${region}`,
+            String.raw`\hat{p}_1 = ${texShort(p1)} \quad \hat{p}_2 = ${texShort(p2)} \quad \tilde{p} = ${texShort(p)} \quad z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            twoCoinSum(region),
+            block(
+              "We do not know $\\theta$, but for large $n_1$ and $n_2$ we do not need it. Each proportion is an average of many independent tosses, so by the central limit theorem it is close to normal, and so is their difference. Under $H_0$ the difference is centred at 0, and dividing by its standard error makes the spread 1. The bars of the sum then follow the standard normal curve, whatever $\\theta$ is.",
+              String.raw`\phi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`,
+            ),
+            block(
+              "So we replace the sum by the area under this curve over the extreme region, shown in red in the plot.",
+              String.raw`p \approx ${area}`,
+              String.raw`p \approx ${areaValue} \approx ${texShort(r.pValue)}`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Represent the observed difference on the unrestricted model",
@@ -198,7 +312,7 @@ export const proportionsTests = [
         "K₁",
         "probability",
       );
-      const conditions = tailConditions(r.distribution.points),
+      const counts = extremeCounts(r.distribution.points),
         [outcome, rule, region] = {
           two: [
             "split between the coins in a way no more likely than ours",
@@ -228,26 +342,34 @@ export const proportionsTests = [
           extreme: block(
             `Coin A got $x_1$ of the $m$ heads. Let $P_0(k)$ be the probability under $H_0$ that it gets $k$ of them. ${rule}`,
             region,
-            String.raw`x_1 = ${x1} \quad ${
-              conditions.length
-                ? conditions.join(String.raw` \text{ or } `)
-                : String.raw`\text{every possible } k`
-            }`,
+            String.raw`x_1 = ${x1} \quad ${counts}`,
           ),
           calculation: [
             block(
               "Under $H_0$, any $m$ of the $N$ tosses are equally likely to be the heads. So $P_0(k)$ is the share of these choices with $k$ heads from coin A and $m-k$ from coin B.",
               String.raw`P_0(k) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(N,m)}`,
               String.raw`P_0(${x1}) = \frac{C(${n1},${x1})\,C(${n2},${x2})}{C(${N},${m})} \approx ${texShort(pts[x1 - lo].p)}`,
+              {
+                title: "Show the counting",
+                blocks: [
+                  block(
+                    "Every arrangement of $m$ heads and $N-m$ tails has the same probability, because both coins have the same chance of heads. So we only need to count arrangements. In all there are",
+                    "C(N,m)",
+                    texChoose(N, m),
+                  ),
+                  block(
+                    "For $k$ heads from coin A, choose which $k$ of its $n_1$ tosses are heads, and which $m-k$ of coin B’s $n_2$ tosses are. The two choices are independent, so multiply:",
+                    String.raw`C(n_1,k) \times C(n_2,m-k)`,
+                    String.raw`${texChoose(n1, x1)} \quad ${texChoose(n2, x2)}`,
+                  ),
+                  block("Dividing the second count by the first gives $P_0(k)$."),
+                ],
+              },
             ),
             block(
               "The p-value is the total probability of the extreme splits, the red bars in the plot.",
               String.raw`p = \sum_{k\colon ${region}} P_0(k)`,
-              String.raw`p = \sum_{${
-                conditions.length
-                  ? conditions.join(String.raw` \text{ or } `)
-                  : String.raw`\text{all } k`
-              }} P_0(k) \approx ${texShort(r.pValue)}`,
+              String.raw`p = \sum_{${counts}} P_0(k) \approx ${texShort(r.pValue)}`,
             ),
           ],
         },
@@ -314,6 +436,41 @@ export const proportionsTests = [
       return {
         ...r,
         symbol: "G²",
+        summary: {
+          reading: `If both coins had the same chance of heads, ${share(r.pValue)} of experiments of this size would give a $G^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
+          assumptions: twoCoinAssumptions(n1, n2),
+          extreme: block(
+            "$G^2$ measures how much worse one common chance of heads $\\tilde{p}$ explains the data than separate chances $\\hat{p}_1$ and $\\hat{p}_2$ do. Here $\\ell$ is the log-likelihood, the logarithm of the probability of the data. A result is at least as extreme if its $G^2$ is at least as large as ours. A difference in either direction makes $G^2$ large.",
+            String.raw`G^2 = 2[\ell(\hat{p}_1,\hat{p}_2)-\ell(\tilde{p},\tilde{p})] \quad G^2 \ge g^2_{\text{obs}}`,
+            String.raw`\hat{p}_1 = ${texShort(p1)} \quad \hat{p}_2 = ${texShort(p2)} \quad \tilde{p} = ${texShort(p)} \quad g^2_{\text{obs}} = ${texShort(r.statistic)}`,
+          ),
+          calculation: [
+            twoCoinSum(String.raw`G^2 \ge g^2_{\text{obs}}`),
+            block(
+              "For large $n_1$ and $n_2$, the log-likelihood is close to a parabola around its peak. The loss of fit is then close to the square of the $Z$ in the two-proportion test, and $Z$ is close to standard normal. So $G^2$ behaves like the square of a standard normal variable. Its density is called $\\chi^2$ with 1 degree of freedom.",
+              String.raw`f_1(u) = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2} \quad u > 0`,
+              undefined,
+              {
+                title: "Show how squaring gives this curve",
+                blocks: [
+                  block(
+                    "Let $\\phi$ be the standard normal density. $Z^2$ is at most $u$ exactly when $Z$ is between $-\\sqrt{u}$ and $\\sqrt{u}$:",
+                    String.raw`P(Z^2 \le u) = 2\int_0^{\sqrt{u}} \phi(v)\,dv`,
+                  ),
+                  block(
+                    "Differentiate with respect to $u$:",
+                    String.raw`f_1(u) = 2\phi(\sqrt{u}) \times \frac{1}{2\sqrt{u}} = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2}`,
+                  ),
+                ],
+              },
+            ),
+            block(
+              "So we replace the sum by the area under this curve over the extreme region, shown in red in the plot.",
+              String.raw`p \approx \int_{g^2_{\text{obs}}}^{\infty} f_1(u)\,du`,
+              String.raw`p \approx \int_{${texShort(r.statistic)}}^{\infty} f_1(u)\,du \approx ${texShort(r.pValue)}`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Find the best possible fit without the equality constraint",

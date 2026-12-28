@@ -12,7 +12,7 @@ const run = (id, inputs, tail) => {
 };
 
 test("numbers and shares read naturally", () => {
-  assert.equal(texNumber(1.5e-7), String.raw`1.5000 \times 10^{-7}`);
+  assert.equal(texNumber(1.5e-7), String.raw`1.5 \times 10^{-7}`);
   assert.equal(share(0.2427), "about 24%");
   assert.equal(share(0.998), "more than 99%");
   assert.equal(share(1), "100%");
@@ -40,6 +40,17 @@ test("summaries render for every tail and for boundary data", () => {
     ["fisher", { x1: "30", x2: "0" }],
     ["fisher", { n1: "500", x1: "250", n2: "500", x2: "250" }],
     ["fisher", { n1: "500", x1: "500", n2: "500", x2: "0" }],
+    ["binomial", {}],
+    ["binomial", { x: "0", p0: "0" }],
+    ["binomial", { x: "20", p0: "0" }],
+    ["binomial", { x: "3", p0: "0.00001" }],
+    ["binomial", { n: "500", x: "250" }],
+    ["two-prop", {}],
+    ["two-prop", { x1: "15", x2: "15" }],
+    ["two-prop", { n1: "500", x1: "500", n2: "500", x2: "0" }],
+    ["coin-lrt", {}],
+    ["coin-lrt", { x1: "15", x2: "15" }],
+    ["coin-lrt", { x1: "0", x2: "0" }],
   ];
   for (const [id, inputs] of cases) {
     for (const tail of TAILS) {
@@ -54,15 +65,33 @@ test("the general formulas do not depend on the data, only the evaluations do", 
   for (const [id, inputs] of [
     ["one-t", { a: "1,2,4,8", mu: "3" }],
     ["fisher", { n1: "12", x1: "3", n2: "9", x2: "7" }],
+    ["binomial", { n: "12", x: "3", p0: "0.3" }],
+    ["two-prop", { n1: "12", x1: "3", n2: "9", x2: "7" }],
+    ["coin-lrt", { n1: "12", x1: "3", n2: "9", x2: "7" }],
   ]) {
     for (const tail of TAILS) {
       const blocks = [{}, inputs].map((data) => {
         const { assumptions, extreme, calculation } = run(id, data, tail).summary;
         return [assumptions, extreme, ...calculation];
       });
-      const general = blocks.map((list) => list.map(({ text, formula }) => [text, formula]));
+      const symbolic = ({ text, formula, detail }) => [
+        text,
+        formula,
+        detail?.title,
+        detail?.blocks.map(symbolic),
+      ];
+      const general = blocks.map((list) => list.map(symbolic));
       assert.deepEqual(general[0], general[1]);
       assert.notDeepEqual(blocks[0], blocks[1]);
     }
   }
+});
+
+test("a density that is unbounded at 0 does not flatten the plotted tail", () => {
+  const { html } = resultView(run("coin-lrt", { x1: "17", x2: "13" }, "greater"));
+  const tail = html.match(/<path d="([^"]*)" fill="#c85039"/)[1];
+  const heights = [...tail.matchAll(/L [\d.]+ ([\d.]+)/g)].map((match) => 218 - Number(match[1]));
+  assert.ok(Math.max(...heights) > 60, "The shaded tail is visible");
+  assert.match(html, /cut off at the top/);
+  assert.doesNotMatch(resultView(run("one-t", {}, "two")).html, /cut off at the top/);
 });

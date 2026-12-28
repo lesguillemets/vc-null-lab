@@ -58,6 +58,8 @@ export interface SummaryBlock {
   readonly formula?: string;
   /** The same expression evaluated for the live data. */
   readonly value?: string;
+  /** Elementary intermediate steps, collapsed until asked for. */
+  readonly detail?: { readonly title: string; readonly blocks: readonly SummaryBlock[] };
 }
 /** What the p-value means for the live data, before the detailed derivation. */
 export interface TestSummary {

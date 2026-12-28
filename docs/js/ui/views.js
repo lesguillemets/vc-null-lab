@@ -200,6 +200,8 @@ export function testPage(test, state) {
 function summaryBlock(item, className = "equation") {
     return `<p>${proseMath(item.text)}</p>${item.formula ? `<div class="${className}">${displayMath(item.formula)}</div>` : ""}${item.value
         ? `<div class="with-data"><span class="worked-label">With these data</span>${displayMath(item.value)}</div>`
+        : ""}${item.detail
+        ? `<details><summary>${esc(item.detail.title)}</summary>${item.detail.blocks.map((part) => summaryBlock(part)).join("")}</details>`
         : ""}`;
 }
 function summaryView(summary, pValue) {

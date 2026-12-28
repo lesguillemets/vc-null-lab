@@ -84,7 +84,11 @@ function continuousPlot(reference, observed) {
         });
     }
     const curve = sample(xmin, xmax, 401);
-    const ymax = Math.max(...curve.map((point) => point[1])) * 1.12 || 1;
+    // Such a spike would flatten the rest of the curve, so cut it off (e.g. chi-square with 1 df).
+    const unbounded = !reference.symmetric && density(xmin + span * 1e-9) > 10 * density(xmin + span / 2000);
+    const ymax = unbounded
+        ? density(xmin + span / 10)
+        : Math.max(...curve.map((point) => point[1])) * 1.12 || 1;
     const scales = scale(xmin, xmax, ymax);
     const { x } = scales;
     const y = (value) => scales.y(Math.min(value, ymax));
@@ -103,9 +107,14 @@ function continuousPlot(reference, observed) {
         .filter(([a, b]) => b > a)
         .map(([a, b]) => `<path d="${closedPath(a, b)}" fill="#c85039" fill-opacity=".8"/>`)
         .join("");
-    const outline = curve.map(([u, v], i) => `${i ? "L" : "M"} ${x(u)} ${y(v)}`).join(" ");
+    const outline = curve
+        .filter((point) => point[1] <= ymax)
+        .map(([u, v], i) => `${i ? "L" : "M"} ${x(u)} ${y(v)}`)
+        .join(" ");
     const svg = `<path d="${closedPath(xmin, xmax)}" fill="#d9e9e0"/>${shaded}<path d="${outline}" stroke="#397c6d" stroke-width="1.5" fill="none"/>`;
     let note = "Shading shows the selected tail area(s) over the plotted range; the p-value uses the full reference distribution.";
+    if (unbounded)
+        note += " The curve rises without limit towards 0 and is cut off at the top.";
     if (reference.cuts && reference.tail === "two") {
         note += ` Equal-tailed cut points: ${f(reference.cuts[0])} and ${f(reference.cuts[1])}.`;
     }
