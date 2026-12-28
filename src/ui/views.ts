@@ -180,8 +180,8 @@ function glanceCard(test: StatisticalTest, tail: Tail): string {
       <div class="glance-grid">
         <div>
           <h4>Model &amp; assumptions</h4>
-          <p>${test.model}</p>
-          <ul>${test.assumptions.map((item) => `<li>${item}</li>`).join("")}</ul>
+          <p>${proseMath(test.model)}</p>
+          <ul>${test.assumptions.map((item) => `<li>${proseMath(item)}</li>`).join("")}</ul>
         </div>
         <div class="glance-formulas">
           ${row("Hypotheses", `<p>${proseMath(test.nullHypothesis)}</p><p>${proseMath(test.alternative)}</p>`)}
@@ -226,7 +226,7 @@ export function testPage(test: StatisticalTest, state: TestState): string {
     </section>
     <section class="section">
       <h2>Notes</h2>
-      <p>${test.note}</p>
+      <p>${proseMath(test.note)}</p>
     </section>
     ${nearbyTests(test)}
   `;
@@ -291,7 +291,7 @@ export function resultView(result: TestResult): {
           .map(
             (step) => `
           <li class="derivation-step">
-            <h4>${esc(step.label)}</h4>
+            <h4>${proseMath(esc(step.label))}</h4>
             <p class="step-reason">${proseMath(esc(step.explanation))}</p>
             <div class="worked-equation">
               <span class="worked-label">Symbolic expression</span>

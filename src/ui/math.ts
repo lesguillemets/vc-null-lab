@@ -269,10 +269,15 @@ export function displayMath(tex: string): string {
     })
     .join("");
 }
-/** Trusted authored prose containing `$…$` inline formulas. */
+/** Trusted authored prose containing `$…$` inline formulas.
+ * Adjacent brackets and punctuation stay on the same line as their formula.
+ */
 export function proseMath(text: string): string {
-  return text
-    .split("$")
-    .map((part, i) => (i % 2 ? inlineMath(part) : part))
-    .join("");
+  return text.replace(
+    /([(“]*)\$([^$]*)\$([.,;:?!)”]*)/g,
+    (_, before: string, tex: string, after: string) => {
+      const math = inlineMath(tex);
+      return before || after ? `<span class="nowrap">${before}${math}${after}</span>` : math;
+    },
+  );
 }

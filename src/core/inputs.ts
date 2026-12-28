@@ -42,7 +42,7 @@ export function textField<K extends string>(
 }
 
 /** Explanations and inputs; no DOM dependencies. Formulas use the TeX subset of ui/math.ts;
- * the hypotheses are prose with `$…$` formulas; other prose is trusted HTML. */
+ * all other prose is trusted HTML with `$…$` formulas, except the plain-text names and question. */
 export interface TestMetadata {
   readonly id: string;
   readonly group: TestGroup;

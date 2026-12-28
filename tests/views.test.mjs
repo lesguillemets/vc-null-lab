@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { defaultInputs } from "../docs/js/core/inputs.js";
 import { TAILS } from "../docs/js/core/types.js";
 import { getTest, tests } from "../docs/js/tests/index.js";
-import { displayMath } from "../docs/js/ui/math.js";
+import { displayMath, proseMath } from "../docs/js/ui/math.js";
 import { LabState } from "../docs/js/ui/state.js";
 import {
   coinComparison,
@@ -29,7 +29,7 @@ for (const definition of tests) {
     assert.match(page, /id="result"/);
     assert.match(page, /From data to p-value/);
     assert.match(page, /At a glance/);
-    assert.ok(page.includes(definition.note), "The caveats stay on the page");
+    assert.ok(page.includes(proseMath(definition.note)), "The caveats stay on the page");
     for (const tail of definition.tails ? TAILS : ["greater"]) {
       const result = definition.calculate(inputs, tail);
       const { html, steps } = resultView(result);

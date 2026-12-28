@@ -51,7 +51,7 @@ test("asymmetric two-sided F and chi-square references use equal tail areas", ()
 
 test("randomisation walkthrough counts assignments, not distinct statistic values", () => {
   const { step, result } = lastStep("permutation");
-  const match = step.value.match(/p = (\d+)\/(\d+) =/);
+  const match = step.value.match(/p = \\frac\{(\d+)\}\{(\d+)\} =/);
   assert.ok(match);
   assert.ok(Math.abs(Number(match[1]) / Number(match[2]) - result.pValue) < 1e-12);
 });

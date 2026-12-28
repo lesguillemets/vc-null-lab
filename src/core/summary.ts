@@ -54,10 +54,10 @@ export function texChoose(n: number, k: number): string {
     count < 1e9 ? `= ${Math.round(count)}` : String.raw`\approx ${texNumber(count)}`
   }`;
 }
-/** A number as the base of a power. */
+/** A number as the base of a power or after a minus sign. */
 export function texBase(x: number): string {
   const tex = texNumber(x);
-  return tex.includes("times") ? `(${tex})` : tex;
+  return x < 0 || tex.includes("times") ? `(${tex})` : tex;
 }
 
 /** The extreme region of a statistic with a symmetric continuous reference, and the area over it. */

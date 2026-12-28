@@ -22,6 +22,7 @@ test("line breaks, wrap points and inline prose", () => {
   assert.equal(html.match(/class="math-line"/g).length, 2);
   assert.equal(html.match(/<math /g).length, 3);
   assert.equal(proseMath("if $a$ then"), "if <math><mi>a</mi></math> then");
+  assert.equal(proseMath("so ($a$)."), 'so <span class="nowrap">(<math><mi>a</mi></math>).</span>');
 });
 
 test("malformed formulas are rejected", () => {
@@ -47,10 +48,18 @@ test("every authored formula converts to balanced MathML", () => {
       definition.distributionFormula,
       ...(definition.tails ? Object.values(definition.pValueFormula) : [definition.pValueFormula]),
     ];
-    const prose = [definition.nullHypothesis, definition.alternative];
+    const prose = [
+      definition.model,
+      ...definition.assumptions,
+      definition.nullHypothesis,
+      definition.alternative,
+      definition.derivation,
+      definition.note,
+    ];
     for (const tail of definition.tails ? ["two", "greater", "less"] : ["greater"]) {
       const result = definition.calculate(defaultInputs(definition), tail);
       formulas.push(...result.steps.map((step) => step.formula));
+      prose.push(...result.steps.flatMap((step) => [step.label, step.explanation, step.value]));
       {
         const { reading, assumptions, nullHypothesis, extreme, calculation } = result.summary;
         prose.push(reading);
@@ -62,6 +71,14 @@ test("every authored formula converts to balanced MathML", () => {
           if (value) formulas.push(value);
         }
       }
+    }
+    for (const text of prose) {
+      const outside = text.split("$").filter((_, i) => i % 2 === 0);
+      assert.doesNotMatch(
+        outside.join(" "),
+        /[₀-₉ₐ-ₜᵢⱼ⁰-⁹√∼≤≥≠−αβθμνπρστχ]/u,
+        `Plain maths: ${text}`,
+      );
     }
     const rendered = [...formulas.map(displayMath), ...prose.map(proseMath)];
     for (const html of rendered) {

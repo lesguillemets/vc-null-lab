@@ -43,10 +43,10 @@ export function texChoose(n, k) {
     const count = Math.exp(logChoose(n, k));
     return String.raw `\binom{${n}}{${k}} ${count < 1e9 ? `= ${Math.round(count)}` : String.raw `\approx ${texNumber(count)}`}`;
 }
-/** A number as the base of a power. */
+/** A number as the base of a power or after a minus sign. */
 export function texBase(x) {
     const tex = texNumber(x);
-    return tex.includes("times") ? `(${tex})` : tex;
+    return x < 0 || tex.includes("times") ? `(${tex})` : tex;
 }
 /** The extreme region of a statistic with a symmetric continuous reference, and the area over it. */
 export function symmetricRegion(statistic, tail, variable, observed, density, densityValue = density) {

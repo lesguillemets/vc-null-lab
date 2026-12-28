@@ -581,6 +581,12 @@ main {
 math {
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math, serif;
 }
+.nowrap {
+  white-space: nowrap;
+}
+.numeric math {
+  math-style: normal;
+}
 .math-line {
   display: flex;
   flex-wrap: wrap;
@@ -594,9 +600,9 @@ math {
 }
 .calc .numeric {
   font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, monospace;
   color: var(--teal-dark);
   overflow-wrap: anywhere;
+  overflow-x: auto;
   line-height: 1.6;
   font-size: 0.93rem;
 }
