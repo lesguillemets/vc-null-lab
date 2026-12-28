@@ -154,7 +154,8 @@ export function overview() {
     <section class="section">
       <h2>About the calculations</h2>
       <p>Tests are two-sided unless you choose otherwise. The likelihood-ratio, ${proseMath(String.raw `$\chi^2$`)} independence and goodness-of-fit tests, ANOVA and the Kruskal–Wallis test have only one direction: large values of their statistic are extreme.</p>
-      <p class="footnote">Calculations use double-precision arithmetic, so extremely small probabilities can round to zero. The site is for learning; it does not replace checking a model or a full analysis.</p>
+      <p>This is an educational project, built with AI assistance. Errors may remain. Please verify results independently before relying on them.</p>
+      <p class="footnote">Calculations use double-precision arithmetic, so extremely small probabilities can round to zero.</p>
     </section>
   `;
 }

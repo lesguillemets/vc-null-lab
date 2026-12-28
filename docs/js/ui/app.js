@@ -85,7 +85,7 @@ function render() {
     element("#sidebar").classList.remove("open");
     element("#menu").setAttribute("aria-expanded", "false");
     window.scrollTo({ top: 0, behavior: "instant" });
-    document.title = `${test?.name ?? "Statistical tests, derived"} — The Null Laboratory`;
+    document.title = test ? `${test.name} — The Null Laboratory` : "The Null Laboratory";
 }
 element("#menu").addEventListener("click", () => {
     const sidebar = element("#sidebar");
