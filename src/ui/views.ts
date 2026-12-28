@@ -6,6 +6,7 @@ import { formatNumber as f } from "../core/statistics.js";
 import type { Tail, TestResult } from "../core/types.js";
 import { getTest, tests } from "../tests/index.js";
 import { escapeHtml as esc } from "./html.js";
+import { displayMath, proseMath } from "./math.js";
 import { plot } from "./plot.js";
 import { COIN_METHODS, isCoinTest, type TestState } from "./state.js";
 
@@ -62,7 +63,7 @@ function overviewTable(): string {
                 (test) => `
               <tr>
                 <td><a href="#${test.id}">${esc(test.name)}</a></td>
-                <td>${test.nullHypothesis}</td><td>${esc(test.badge)}</td><td>${esc(test.ref)}</td>
+                <td>${proseMath(test.nullHypothesis)}</td><td>${esc(test.badge)}</td><td>${esc(test.ref)}</td>
               </tr>
             `,
               )
@@ -88,7 +89,7 @@ export function overview(): string {
       <article><h3>Choose a statistic</h3><p>Map data to a real-valued statistic T. Define what constitutes evidence against H₀, including tail direction.</p></article>
       <article><h3>Find the reference law</h3><p>Derive a pivot, condition on sufficient information, enumerate exchangeable assignments, or use a justified approximation.</p></article>
     </div>
-    <div class="formula">p = P<sub>H₀</sub>(T(X) is at least as extreme as T(x<sub>obs</sub>))</div>
+    <div class="formula">${displayMath(String.raw`p = P_{H_0}(T(X) \text{ is at least as extreme as } T(x_{\text{obs}}))`)}</div>
     <p>For composite null hypotheses, this expression requires a calibration valid under the relevant nuisance parameters. Exact pivots eliminate nuisance parameters algebraically; conditional tests eliminate them probabilistically; asymptotic tests construct a parameter-free limiting law. Other valid approaches include taking a supremum over nuisance parameters. A plug-in estimate by itself does not guarantee an exact p-value.</p>
     <div class="callout"><strong>Two-sided does not always mean “double a one-sided p-value”.</strong> Symmetric continuous references permit that simplification. Discrete or asymmetric references require an explicit ordering or allocation of tail probability. Each demo states its convention.</div>
     <h2>Test index</h2>
@@ -188,21 +189,21 @@ export function testPage(test: StatisticalTest, state: TestState): string {
       </section>
       <section class="section">
         <h2>Hypotheses</h2>
-        <div class="formula">${test.nullHypothesis}</div>
-        <p>${test.alternative}</p>
+        <div class="formula">${proseMath(test.nullHypothesis)}</div>
+        <p>${proseMath(test.alternative)}</p>
       </section>
       <section class="section">
         <h2>Test statistic</h2>
-        <div class="formula">${test.statisticFormula}</div>
+        <div class="formula">${displayMath(test.statisticFormula)}</div>
       </section>
       <section class="section">
         <h2>Deriving the null distribution</h2>
         <p>${test.derivation}</p>
-        <div class="formula">${test.distributionFormula}</div>
+        <div class="formula">${displayMath(test.distributionFormula)}</div>
       </section>
       <section class="section">
         <h2>Calculate the p-value</h2>
-        <div class="formula">${test.pValueFormula}</div>
+        <div class="formula">${displayMath(test.pValueFormula)}</div>
         <p>${test.note}</p>
       </section>
     </div>
@@ -244,7 +245,7 @@ export function resultView(result: TestResult): { html: string; steps: string } 
             <p class="step-reason">${esc(step.explanation)}</p>
             <div class="worked-equation">
               <span class="worked-label">Symbolic expression</span>
-              <div class="equation">${step.formula}</div>
+              <div class="equation">${displayMath(step.formula)}</div>
             </div>
             <div class="worked-value">
               <span class="worked-label">With these data</span>

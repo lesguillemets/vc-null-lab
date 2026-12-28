@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { normalSurvival, studentSurvival } from "../docs/js/core/distributions.js";
 import { defaultInputs } from "../docs/js/core/inputs.js";
-import { ranks, variance } from "../docs/js/core/statistics.js";
+import { decimalDifference, mean, ranks, variance } from "../docs/js/core/statistics.js";
 import { getTest, tests } from "../docs/js/tests/index.js";
 
 const fixtures = JSON.parse(
@@ -77,4 +77,58 @@ test("discrepancy tests always use the right tail", () => {
   const anova = getTest("anova");
   const result = anova.calculate(defaultInputs(anova), "less");
   assert.equal(result.distribution.tail, "greater");
+});
+
+function calculate(id, inputs, tail = "two") {
+  const definition = getTest(id);
+  return definition.calculate({ ...defaultInputs(definition), ...inputs }, tail);
+}
+
+test("decimal differences and constant means carry no binary residue", () => {
+  assert.equal(decimalDifference(0.3, 0.2), 0.1);
+  assert.equal(decimalDifference(1000000.3, 1000000.2), 0.1);
+  assert.equal(decimalDifference(3e-9, 2e-9), 1e-9);
+  assert.equal(decimalDifference(5, 7), -2);
+  assert.equal(mean([0.1, 0.1, 0.1]), 0.1);
+  assert.equal(variance([0.1, 0.1, 0.1]), 0);
+});
+
+test("signed-rank ties do not depend on the unit of measurement", () => {
+  const a = [1, 2, 5, 9, 4];
+  const b = [2, 3, 6, 7, 7];
+  for (const tail of ["two", "greater", "less"]) {
+    const expected = calculate("wilcoxon", { a: a.join(), b: b.join() }, tail);
+    for (const exponent of [-1, -2, -9, 3]) {
+      const scale = (values) => values.map((x) => `${x}e${exponent}`).join();
+      const result = calculate("wilcoxon", { a: scale(a), b: scale(b) }, tail);
+      assert.equal(result.statistic, expected.statistic);
+      assert.equal(result.pValue, expected.pValue);
+    }
+  }
+});
+
+test("constant decimal data are rejected like constant integers", () => {
+  const a = "0.1, 0.1, 0.1";
+  const b = "0.7, 0.7, 0.7";
+  const cases = [
+    ["paired", { a: "1, 2, 3, 4", b: "1.1, 2.1, 3.1, 4.1" }],
+    ["one-t", { a }],
+    ["welch", { a, b }],
+    ["pooled", { a, b }],
+    ["f-variance", { a }],
+    ["anova", { a, b, c: "0.3, 0.3, 0.3" }],
+    ["pearson-r", { x: a, y: "1, 2, 4" }],
+    ["regression", { x: a, y: "1, 2, 4" }],
+    ["regression", { x: "1, 2, 3, 4", y: "100000.1, 200000.2, 300000.3, 400000.4" }],
+  ];
+  for (const [id, inputs] of cases) {
+    assert.throws(() => calculate(id, inputs), /varia|vary|standard error/i, id);
+  }
+});
+
+test("regression accepts small-scale outcomes with real residual variation", () => {
+  const x = "1, 2, 3, 4, 5";
+  const unit = calculate("regression", { x, y: "1, 3, 2, 5, 4" });
+  const tiny = calculate("regression", { x, y: "1e-13, 3e-13, 2e-13, 5e-13, 4e-13" });
+  close(tiny.pValue, unit.pValue, 1e-9);
 });

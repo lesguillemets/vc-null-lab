@@ -56,6 +56,7 @@ src/
     ├── state.ts             # per-test input state and shared coin data
     ├── views.ts             # pure HTML view construction
     ├── plot.ts              # pure SVG rendering
+    ├── math.ts              # TeX-subset to MathML conversion
     └── html.ts              # escaping and errors
 
 docs/                        # deployable site
@@ -67,10 +68,12 @@ docs/                        # deployable site
 tests/                       # Node.js test suite
 ├── calculations.test.mjs
 ├── views.test.mjs
+├── derivation.test.mjs
+├── math.test.mjs
 └── fixtures/v0.1-results.json
 ```
 
-Statistical tests are defined with `defineTest`. The field-schema keys and field types determine the types of the inputs received by each test's `compute` function. Input strings are validated at one boundary, and each calculation returns a typed statistic, p-value, null distribution and worked steps. Each step has a probabilistic explanation, a symbolic formula (trusted authored HTML), and a live numerical evaluation (escaped text). The tail helpers generate the appropriate probability event for the selected alternative and discrete or continuous null law. Plots narrow the reference distribution using its `kind` field.
+Statistical tests are defined with `defineTest`. The field-schema keys and field types determine the types of the inputs received by each test's `compute` function. Input strings are validated at one boundary, and each calculation returns a typed statistic, p-value, null distribution and worked steps. Each step has a probabilistic explanation, a symbolic formula (authored in a small TeX subset and rendered as MathML), and a live numerical evaluation (escaped text). The tail helpers generate the appropriate probability event for the selected alternative and discrete or continuous null law. Plots narrow the reference distribution using its `kind` field.
 
 ## Tests and numerical scope
 

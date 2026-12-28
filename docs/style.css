@@ -481,10 +481,15 @@ main {
   overflow-wrap: anywhere;
   overflow-x: auto;
 }
-.equation sup,
-.equation sub {
-  line-height: 0;
-  font-size: 0.72em;
+math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math, serif;
+}
+.math-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 1.6em;
+  padding: 3px 0;
 }
 .worked-value {
   margin: 4px 0 0;
@@ -516,6 +521,7 @@ main {
 }
 .sections {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .section {
@@ -542,10 +548,6 @@ main {
   margin: 11px 0 14px;
   overflow-x: auto;
   white-space: normal;
-}
-.formula sub,
-.formula sup {
-  font-size: 0.72em;
 }
 .callout {
   padding: 14px 16px;

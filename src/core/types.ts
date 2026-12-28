@@ -45,7 +45,7 @@ export interface CalibrationResult<D extends NullDistribution = NullDistribution
 export interface CalculationStep {
   readonly label: string;
   readonly explanation: string;
-  /** Trusted authored symbolic expression; may contain inline HTML maths. */
+  /** Trusted authored symbolic expression in the TeX subset of ui/math.ts. */
   readonly formula: string;
   /** Numerical evaluation derived from the live inputs (rendered as escaped text). */
   readonly value: string;

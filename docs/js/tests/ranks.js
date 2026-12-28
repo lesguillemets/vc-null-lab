@@ -3,7 +3,7 @@ import { continuousTailStep, discreteTailStep, step } from "../core/derivation.j
 import { binomialMass, logChoose } from "../core/distributions.js";
 import { rankSumDistribution, signedRankDistribution } from "../core/exact.js";
 import { defineTest, textField } from "../core/inputs.js";
-import { check, formatNumber as f, mean, parseNumberList, ranks, sum } from "../core/statistics.js";
+import { check, decimalDifference, formatNumber as f, mean, parseNumberList, ranks, sum, } from "../core/statistics.js";
 import { threeGroupFields } from "./shared.js";
 export const ranksTests = [
     defineTest({
@@ -25,25 +25,25 @@ export const ranksTests = [
             "Outcomes have an ordinal ordering.",
             "Null exchangeability: identical outcome distributions. Midranks handle ties; the exact conditional permutation law includes them.",
         ],
-        nullHypothesis: "<i>H</i>₀: F = G",
+        nullHypothesis: String.raw `$H_0\colon F = G$`,
         alternative: "The distributions differ in the rank-ordering contrast; directional alternatives correspond to larger or smaller U.",
-        statisticFormula: "R₁ = Σ ranks of X in the pooled sample<br>U = R₁ − n(n+1)/2 = Σᵢⱼ [I(Xᵢ&gt;Yⱼ)+½I(Xᵢ=Yⱼ)]",
+        statisticFormula: String.raw `R_1 = \sum \text{ranks of } X \text{ in the pooled sample} \\ U = R_1-\frac{n(n+1)}{2} = \sum_{i,j} \left[I(X_i>Y_j)+\frac{1}{2}I(X_i=Y_j)\right]`,
         derivation: "Conditional on the pooled observations and group sizes, every selection of n of the n+m labels as group A is equally likely under H₀. Recompute U for each allocation. Dynamic programming counts the number of label assignments giving each rank sum; divide by C(n+m,n). This gives the finite-sample conditional null distribution without a variance estimate or asymptotic normal approximation.",
-        distributionFormula: "P₀(U=u | pooled data) = #{allocations with U=u}/C(n+m,n)",
-        pValueFormula: "p<sub>two</sub> = P₀(|U−nm/2| ≥ |U<sub>obs</sub>−nm/2|)",
+        distributionFormula: String.raw `P_0(U=u \mid \text{pooled data}) = \frac{\#\{\text{allocations with } U=u\}}{C(n+m,n)}`,
+        pValueFormula: String.raw `p_{\text{two}} = P_0\left(\left|U-\frac{nm}{2}\right| \ge \left|U_{\text{obs}}-\frac{nm}{2}\right|\right)`,
         note: "This is not generally a test of equality of medians. Interpreting a significant result as a location shift requires additional assumptions about shape. The exact permutation two-sided definition uses distance from E₀[U]; other software may use doubled minimum tail or asymptotic tie corrections.",
         compute(v, tail) {
             const x = parseNumberList(v.a, 2, 12), y = parseNumberList(v.b, 2, 12), n = x.length, m = y.length, R = ranks(x.concat(y)), u = sum(R.slice(0, n)) - (n * (n + 1)) / 2, pts = rankSumDistribution(R, n), r = exactReference(pts, u, tail, (n * m) / 2, "Conditional rank-sum null", "U");
             return {
                 ...r,
                 steps: [
-                    step("Condition on pooled ranks rather than an outcome distribution", "Under identical group distributions, the observed pooled values could have received any allocation of group labels with the fixed sample sizes. Their ranks, including midranks for ties, can therefore be held fixed. This eliminates the unknown common outcome distribution from the conditional comparison.", "Rᵢ=rank(Zᵢ), &nbsp; Z=(X₁,…,Xₙ,Y₁,…,Yₘ)", "Ranks A = [" +
+                    step("Condition on pooled ranks rather than an outcome distribution", "Under identical group distributions, the observed pooled values could have received any allocation of group labels with the fixed sample sizes. Their ranks, including midranks for ties, can therefore be held fixed. This eliminates the unknown common outcome distribution from the conditional comparison.", String.raw `R_i = \mathrm{rank}(Z_i) \quad Z = (X_1,\ldots,X_n,Y_1,\ldots,Y_m)`, "Ranks A = [" +
                         R.slice(0, n).map(f).join(", ") +
                         "]; ranks B = [" +
                         R.slice(n).map(f).join(", ") +
                         "]"),
-                    step("Choose a contrast that detects systematically higher ranks", "The smallest possible rank sum for n observations without ties is n(n+1)/2. Subtracting it gives U, equivalently the number of pairwise wins for X plus half the ties. Under exchangeable group labels, each pair is equally likely to favour either group, giving null centre nm/2.", "U=Σ<sub>i∈A</sub>Rᵢ−n(n+1)/2 = Σᵢⱼ[I(Xᵢ&gt;Yⱼ)+½I(Xᵢ=Yⱼ)]<br>E₀[U]=nm/2", `R₁ = ${f(sum(R.slice(0, n)))}; U = ${f(sum(R.slice(0, n)))}−${n}×(${n}+1)/2 = ${f(u)}; E₀[U] = ${f((n * m) / 2)}`),
-                    step("Construct the exact probability mass from all label allocations", "There are C(n+m,n) equally likely ways to choose the n group-A labels under the null. Recalculate U for each assignment (the implementation counts them by dynamic programming on rank sums). Distinct assignments can give the same U; its probability is their multiplicity divided by the total number of assignments.", "m₀(u)=#{A: |A|=n, U(A)=u}/C(n+m,n)", "C(" +
+                    step("Choose a contrast that detects systematically higher ranks", "The smallest possible rank sum for n observations without ties is n(n+1)/2. Subtracting it gives U, equivalently the number of pairwise wins for X plus half the ties. Under exchangeable group labels, each pair is equally likely to favour either group, giving null centre nm/2.", String.raw `U = \sum_{i \in A} R_i-\frac{n(n+1)}{2} = \sum_{i,j} \left[I(X_i>Y_j)+\frac{1}{2}I(X_i=Y_j)\right] \\ E_0[U] = \frac{nm}{2}`, `R₁ = ${f(sum(R.slice(0, n)))}; U = ${f(sum(R.slice(0, n)))}−${n}×(${n}+1)/2 = ${f(u)}; E₀[U] = ${f((n * m) / 2)}`),
+                    step("Construct the exact probability mass from all label allocations", "There are C(n+m,n) equally likely ways to choose the n group-A labels under the null. Recalculate U for each assignment (the implementation counts them by dynamic programming on rank sums). Distinct assignments can give the same U; its probability is their multiplicity divided by the total number of assignments.", String.raw `m_0(u) = \frac{\#\{A\colon |A|=n, U(A)=u\}}{C(n+m,n)}`, "C(" +
                         (n + m) +
                         "," +
                         n +
@@ -55,8 +55,8 @@ export const ranksTests = [
                     discreteTailStep(r, {
                         variable: "U",
                         point: "u",
-                        centre: "nm/2",
-                        conditioning: "pooled ranks",
+                        centre: String.raw `\frac{nm}{2}`,
+                        conditioning: String.raw `\text{pooled ranks}`,
                         assignments: Math.round(Math.exp(logChoose(n + m, n))),
                     }),
                 ],
@@ -82,29 +82,29 @@ export const ranksTests = [
             "Under H₀, conditional on the nonzero absolute differences, each sign is independently equally likely. Symmetry implies this.",
             "This variant drops zero differences and uses midranks for ties.",
         ],
-        nullHypothesis: "<i>H</i>₀: D has a distribution symmetric about 0",
+        nullHypothesis: String.raw `$H_0\colon D \text{ has a distribution symmetric about } 0$`,
         alternative: "A tendency for the signed ranks to be shifted away from their null centre.",
-        statisticFormula: "rᵢ = rank(|Dᵢ|), excluding zero differences; W⁺ = Σ<sub>Dᵢ&gt;0</sub> rᵢ",
+        statisticFormula: String.raw `r_i = \mathrm{rank}(|D_i|) \text{, excluding zero differences} \quad W^+ = \sum_{D_i>0} r_i`,
         derivation: "Condition on all nonzero absolute differences. Symmetry implies that all 2ᵐ sign assignments are equally likely, where m is the number of nonzero differences. The absolute-rank vector is now fixed. Enumerate possible sums of positive ranks using subset-sum dynamic programming. Ties share a midrank and are included in this conditional distribution.",
-        distributionFormula: "P₀(W⁺=w | |D|) = #{sign assignments with W⁺=w}/2ᵐ",
-        pValueFormula: "p<sub>two</sub> = P₀(|W⁺−m(m+1)/4| ≥ |W⁺<sub>obs</sub>−m(m+1)/4|)",
+        distributionFormula: String.raw `P_0(W^+=w \mid |D|) = \frac{\#\{\text{sign assignments with } W^+=w\}}{2^m}`,
+        pValueFormula: String.raw `p_{\text{two}} = P_0\left(\left|W^+-\frac{m(m+1)}{4}\right| \ge \left|W^+_{\text{obs}}-\frac{m(m+1)}{4}\right|\right)`,
         note: "The null is stronger than merely median(D)=0. If differences are asymmetric, sign exchangeability conditional on magnitude need not hold. Software sometimes uses a normal approximation or a distinct rule for zero differences and ties.",
         compute(v, tail) {
             const x = parseNumberList(v.a, 2, 24), y = parseNumberList(v.b, 2, 24);
             check(x.length === y.length, "Both lists must have equal length.");
-            const d = y.map((z, i) => z - x[i]).filter((z) => z !== 0), m = d.length;
+            const d = y.map((z, i) => decimalDifference(z, x[i])).filter((z) => z !== 0), m = d.length;
             check(m > 0, "At least one nonzero difference is required.");
             const rr = ranks(d.map(Math.abs)), w = sum(rr.filter((_, i) => d[i] > 0)), pts = signedRankDistribution(rr), r = exactReference(pts, w, tail, (m * (m + 1)) / 4, "Conditional signed-rank null", "W⁺");
             return {
                 ...r,
                 steps: [
-                    step("Condition on the magnitudes of nonzero paired changes", "The null assumes that positive and negative signs are equally likely conditional on each nonzero magnitude. Zero differences do not have a sign and are dropped in this variant. Holding the absolute differences fixed makes their midranks fixed, leaving only their signs random.", "Dᵢ=Bᵢ−Aᵢ; &nbsp; m=#{Dᵢ≠0}; &nbsp; rᵢ=rank(|Dᵢ|) for Dᵢ≠0", `D = [${d.map(f).join(", ")}]; |D| ranks = [${rr.map(f).join(", ")}]`),
-                    step("Choose the sum of the positive ranks", "A positive sign contributes its rank and a negative sign contributes zero. Large positive changes thus have more influence than small ones. If each sign is a fair coin under H₀, the expected sum is half the total rank sum, m(m+1)/4.", "W⁺=Σᵢ rᵢ I(Dᵢ&gt;0); &nbsp; E₀[W⁺ | |D|]=½Σᵢrᵢ=m(m+1)/4", `W⁺ = ${f(w)}; E₀[W⁺] = ${f((m * (m + 1)) / 4)}`),
-                    step("Obtain the exact conditional distribution by sign randomisation", "Independence of pairs and conditional sign symmetry make all 2ᵐ sign vectors equally likely. Each yields a positive rank sum. Count the vectors yielding each possible statistic, including multiplicities from tied ranks, and divide by 2ᵐ. This is a conditional reference law, not a normal approximation.", "m₀(w)=#{s∈{−1,+1}<sup>m</sup>: W⁺(s)=w}/2<sup>m</sup>", `2^${m} = ${f(2 ** m)} patterns; ${pts.length} distinct W⁺ values`),
+                    step("Condition on the magnitudes of nonzero paired changes", "The null assumes that positive and negative signs are equally likely conditional on each nonzero magnitude. Zero differences do not have a sign and are dropped in this variant. Holding the absolute differences fixed makes their midranks fixed, leaving only their signs random.", String.raw `D_i = B_i-A_i \quad m = \#\{D_i \ne 0\} \quad r_i = \mathrm{rank}(|D_i|) \text{ for } D_i \ne 0`, `D = [${d.map(f).join(", ")}]; |D| ranks = [${rr.map(f).join(", ")}]`),
+                    step("Choose the sum of the positive ranks", "A positive sign contributes its rank and a negative sign contributes zero. Large positive changes thus have more influence than small ones. If each sign is a fair coin under H₀, the expected sum is half the total rank sum, m(m+1)/4.", String.raw `W^+ = \sum_i r_iI(D_i>0) \quad E_0[W^+ \mid |D|] = \frac{1}{2}\sum_i r_i = \frac{m(m+1)}{4}`, `W⁺ = ${f(w)}; E₀[W⁺] = ${f((m * (m + 1)) / 4)}`),
+                    step("Obtain the exact conditional distribution by sign randomisation", "Independence of pairs and conditional sign symmetry make all 2ᵐ sign vectors equally likely. Each yields a positive rank sum. Count the vectors yielding each possible statistic, including multiplicities from tied ranks, and divide by 2ᵐ. This is a conditional reference law, not a normal approximation.", String.raw `m_0(w) = \frac{\#\{s \in \{-1,+1\}^m\colon W^+(s)=w\}}{2^m}`, `2^${m} = ${f(2 ** m)} patterns; ${pts.length} distinct W⁺ values`),
                     discreteTailStep(r, {
-                        variable: "W⁺",
+                        variable: "W^+",
                         point: "w",
-                        centre: "m(m+1)/4",
+                        centre: String.raw `\frac{m(m+1)}{4}`,
                         conditioning: "|D|",
                         assignments: 2 ** m,
                     }),
@@ -131,26 +131,31 @@ export const ranksTests = [
             "Only the sign of each nonzero difference matters.",
             "Under H₀ conditional on a nonzero difference, positive and negative signs are equally probable.",
         ],
-        nullHypothesis: "<i>H</i>₀: P(D&gt;0 | D≠0) = 1/2",
+        nullHypothesis: String.raw `$H_0\colon P(D>0 \mid D \ne 0) = 1/2$`,
         alternative: "Positive and negative nonzero differences do not have equal probabilities.",
-        statisticFormula: "m = #{Dᵢ ≠ 0}; K = #{Dᵢ &gt; 0}",
+        statisticFormula: String.raw `m = \#\{D_i \ne 0\} \quad K = \#\{D_i > 0\}`,
         derivation: "Under H₀ each nonzero difference gives an independent Bernoulli(1/2) sign. Hence, conditional on m, exactly the same binomial probability calculation as the fair-coin test applies. No symmetry of magnitudes is required.",
-        distributionFormula: "K | m ∼ Binomial(m, 1/2)",
-        pValueFormula: "p<sub>two</sub> = P₀(|K−m/2| ≥ |K<sub>obs</sub>−m/2|)",
+        distributionFormula: String.raw `K \mid m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`,
+        pValueFormula: String.raw `p_{\text{two}} = P_0\left(\left|K-\frac{m}{2}\right| \ge \left|K_{\text{obs}}-\frac{m}{2}\right|\right)`,
         note: "For continuous differences, the null corresponds to zero being a median. With a point mass at zero, dropping zeros tests balance among nonzero differences specifically. The sign test sacrifices magnitude information but has weaker assumptions than the signed-rank test.",
         compute(v, tail) {
             const x = parseNumberList(v.a), y = parseNumberList(v.b);
             check(x.length === y.length, "Both lists must have equal length.");
-            const d = y.map((z, i) => z - x[i]).filter((z) => z !== 0), m = d.length, k = d.filter((z) => z > 0).length;
+            const d = y.map((z, i) => decimalDifference(z, x[i])).filter((z) => z !== 0), m = d.length, k = d.filter((z) => z > 0).length;
             check(m > 0, "At least one nonzero difference is required.");
             const pts = Array.from({ length: m + 1 }, (_, i) => ({ x: i, p: binomialMass(m, i, 0.5) })), r = exactReference(pts, k, tail, m / 2, `Binomial(${m}, 0.5)`, "K");
             return {
                 ...r,
                 steps: [
-                    step("Condition on the changes to which a sign can be assigned", "A zero change counts as neither positive nor negative. The null here concerns balance among nonzero changes, rather than their magnitudes. Conditioning on the number of nonzero differences removes the unknown probability of a zero difference.", "Dᵢ=Bᵢ−Aᵢ; &nbsp; M=#{Dᵢ≠0}", `m = ${m}`),
-                    step("Derive a binomial statistic under the sign-balance null", "Given nonzero change, H₀ assigns probability 1/2 to either sign. Independent pairs therefore give m independent fair Bernoulli signs conditional on M=m. Counting positives is sufficient to represent their imbalance.", "H₀: P(D&gt;0 | D≠0)=1/2<br>K=Σ<sub>Dᵢ≠0</sub>I(Dᵢ&gt;0); &nbsp; K | M=m ∼ Binomial(m,1/2)", `K = ${k}`),
-                    step("Assign probabilities to all hypothetical sign counts", "Each pattern of m signs has probability 2⁻ᵐ. There are C(m,k) patterns with k positives, so their combined probability gives the mass function. It has centre m/2 without assuming symmetry for the magnitudes.", "m₀(k) = C(m,k)/2<sup>m</sup>, &nbsp; k=0,…,m; &nbsp; E₀[K | M=m]=m/2", `P₀(K = ${k} | M=${m}) = C(${m},${k})/2^${m} = ${f(pts[k].p)}`),
-                    discreteTailStep(r, { variable: "K", point: "k", centre: "m/2", conditioning: "M=m" }),
+                    step("Condition on the changes to which a sign can be assigned", "A zero change counts as neither positive nor negative. The null here concerns balance among nonzero changes, rather than their magnitudes. Conditioning on the number of nonzero differences removes the unknown probability of a zero difference.", String.raw `D_i = B_i-A_i \quad M = \#\{D_i \ne 0\}`, `m = ${m}`),
+                    step("Derive a binomial statistic under the sign-balance null", "Given nonzero change, H₀ assigns probability 1/2 to either sign. Independent pairs therefore give m independent fair Bernoulli signs conditional on M=m. Counting positives is sufficient to represent their imbalance.", String.raw `H_0\colon P(D>0 \mid D \ne 0) = \frac{1}{2} \\ K = \sum_{D_i \ne 0} I(D_i>0) \quad K \mid M=m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`, `K = ${k}`),
+                    step("Assign probabilities to all hypothetical sign counts", "Each pattern of m signs has probability 2⁻ᵐ. There are C(m,k) patterns with k positives, so their combined probability gives the mass function. It has centre m/2 without assuming symmetry for the magnitudes.", String.raw `m_0(k) = \frac{C(m,k)}{2^m} \quad k=0,\ldots,m \quad E_0[K \mid M=m] = \frac{m}{2}`, `P₀(K = ${k} | M=${m}) = C(${m},${k})/2^${m} = ${f(pts[k].p)}`),
+                    discreteTailStep(r, {
+                        variable: "K",
+                        point: "k",
+                        centre: String.raw `\frac{m}{2}`,
+                        conditioning: "M=m",
+                    }),
                 ],
             };
         },
@@ -170,12 +175,12 @@ export const ranksTests = [
             "Identical distributions under the null; rank comparisons need meaningful ordering.",
             "Large enough group sizes for chi-square calibration; midranks and a tie correction are used.",
         ],
-        nullHypothesis: "<i>H</i>₀: F₁ = F₂ = … = Fₖ",
+        nullHypothesis: String.raw `$H_0\colon F_1 = F_2 = \ldots = F_k$`,
         alternative: "A group has a systematically different rank profile.",
-        statisticFormula: "Rⱼ = sum of pooled midranks in group j<br>H* = [12/(N(N+1))] Σⱼ Rⱼ²/nⱼ − 3(N+1)<br>C = 1 − Σ(t³−t)/(N³−N); H = H*/C",
+        statisticFormula: String.raw `R_j = \text{sum of pooled midranks in group } j \\ H^* = \frac{12}{N(N+1)}\sum_j \frac{R_j^2}{n_j}-3(N+1) \\ C = 1-\frac{\sum (t^3-t)}{N^3-N} \quad H = \frac{H^*}{C}`,
         derivation: "Conditional on the pooled ranks, label exchangeability makes every group’s mean rank centre at (N+1)/2. Under H₀ the vector of group rank sums is asymptotically multivariate normal with one linear constraint (the total rank sum is fixed). The standardised quadratic form has asymptotic χ² rank k−1. Ties reduce the variance of pooled ranks; the displayed correction accounts for their multiplicities t.",
-        distributionFormula: "H →<sub>d</sub> χ²<sub>k−1</sub> under H₀",
-        pValueFormula: "p ≈ P(χ²<sub>k−1</sub> ≥ H<sub>obs</sub>)",
+        distributionFormula: String.raw `H \xrightarrow{d} \chi^2_{k-1} \text{ under } H_0`,
+        pValueFormula: String.raw `p \approx P(\chi^2_{k-1} \ge H_{\text{obs}})`,
         note: "The test is often described as a nonparametric ANOVA, but its distributional null differs from equality of means. A location or median interpretation requires additional shape assumptions. For small groups, an exact permutation calibration can replace χ².",
         compute(v) {
             let a = [parseNumberList(v.a), parseNumberList(v.b), parseNumberList(v.c)], all = a.flat(), N = all.length, ranksAll = ranks(all), k = a.length, pos = 0, R = a.map((g) => {
@@ -193,10 +198,10 @@ export const ranksTests = [
                 ...r,
                 symbol: "H",
                 steps: [
-                    step("Generate the rank contrasts that would fluctuate under exchangeability", "If all groups have the same distribution, each group is a random allocation of the pooled ranks. Consequently each group mean rank has null expectation (N+1)/2, regardless of its size. Rank sums encode deviations of the groups from this null pattern.", "Rⱼ=Σ<sub>i∈group j</sub>rank(Zᵢ); &nbsp; E₀[Rⱼ]=nⱼ(N+1)/2", `R = [${R.map(f).join(", ")}]; N = ${N}`),
-                    step("Measure the combined standardised rank discrepancy", "A group with a very high or low average rank contributes evidence against the common-distribution null. Weight squared deviations by group size and scale by the no-tie rank variance. The result is algebraically equivalent to the usual Kruskal–Wallis quadratic form.", "H* = [12/(N(N+1))] Σⱼ nⱼ(Rⱼ/nⱼ−(N+1)/2)²<br>= [12/(N(N+1))] Σⱼ Rⱼ²/nⱼ − 3(N+1)", `H* = ${f(H0)}`),
-                    step("Account for the variance lost through tied ranks", "Replacing tied values with their average ranks reduces the spread of the pooled rank vector. The tie correction is the ratio of the actual pooled rank variance to the variance without ties; t denotes the number of observations in a tied block. Dividing H* by this factor restores the appropriate standardised scale.", "C=1−Σ<sub>tie blocks t</sub>(t³−t)/(N³−N); &nbsp; H=H*/C", `C = ${f(C)}; H = ${f(H)}`),
-                    step("Use the limiting rank-sum distribution", "As group sizes grow under exchangeability, the vector of centred rank sums has a multivariate normal limiting law. The total pooled rank sum is fixed, so only k−1 independent group contrasts remain. Their normalised quadratic form tends to chi-square with k−1 degrees of freedom; small samples may instead require exact permutation.", "Σⱼ Rⱼ=N(N+1)/2; &nbsp; ν=k−1; &nbsp; H →<sub>d</sub> χ²<sub>ν</sub> under H₀", `df = ${k - 1}`),
+                    step("Generate the rank contrasts that would fluctuate under exchangeability", "If all groups have the same distribution, each group is a random allocation of the pooled ranks. Consequently each group mean rank has null expectation (N+1)/2, regardless of its size. Rank sums encode deviations of the groups from this null pattern.", String.raw `R_j = \sum_{i \in \text{group } j} \mathrm{rank}(Z_i) \quad E_0[R_j] = \frac{n_j(N+1)}{2}`, `R = [${R.map(f).join(", ")}]; N = ${N}`),
+                    step("Measure the combined standardised rank discrepancy", "A group with a very high or low average rank contributes evidence against the common-distribution null. Weight squared deviations by group size and scale by the no-tie rank variance. The result is algebraically equivalent to the usual Kruskal–Wallis quadratic form.", String.raw `H^* = \frac{12}{N(N+1)}\sum_j n_j\left(\frac{R_j}{n_j}-\frac{N+1}{2}\right)^2 \\ = \frac{12}{N(N+1)}\sum_j \frac{R_j^2}{n_j}-3(N+1)`, `H* = ${f(H0)}`),
+                    step("Account for the variance lost through tied ranks", "Replacing tied values with their average ranks reduces the spread of the pooled rank vector. The tie correction is the ratio of the actual pooled rank variance to the variance without ties; t denotes the number of observations in a tied block. Dividing H* by this factor restores the appropriate standardised scale.", String.raw `C = 1-\frac{\sum_{\text{tie blocks } t} (t^3-t)}{N^3-N} \quad H = \frac{H^*}{C}`, `C = ${f(C)}; H = ${f(H)}`),
+                    step("Use the limiting rank-sum distribution", "As group sizes grow under exchangeability, the vector of centred rank sums has a multivariate normal limiting law. The total pooled rank sum is fixed, so only k−1 independent group contrasts remain. Their normalised quadratic form tends to chi-square with k−1 degrees of freedom; small samples may instead require exact permutation.", String.raw `\sum_j R_j = \frac{N(N+1)}{2} \quad \nu = k-1 \quad H \xrightarrow{d} \chi^2_\nu \text{ under } H_0`, `df = ${k - 1}`),
                     continuousTailStep({ ...r, symbol: "H" }, { variable: "H", observed: "h", approximate: true }),
                 ],
                 warning: a.some((g) => g.length < 5)
@@ -224,12 +229,12 @@ export const ranksTests = [
             "Independent observations for the two-sample observational model.",
             "For randomised experiments, permutations must reflect the actual assignment mechanism.",
         ],
-        nullHypothesis: "<i>H</i>₀: F = G (or sharp no individual treatment effect in a randomised experiment)",
+        nullHypothesis: String.raw `$H_0\colon F = G$ (or sharp no individual treatment effect in a randomised experiment)`,
         alternative: "The mean-difference statistic tends to be extreme relative to exchangeable allocations.",
-        statisticFormula: "T = X̄−Ȳ",
+        statisticFormula: String.raw `T = \bar{X}-\bar{Y}`,
         derivation: "Under the null, the observed data values can be held fixed while reallocating n of N observations to A. There are C(N,n) equally likely assignments. Compute a mean difference for every allocation; the observed absolute statistic is compared with the absolute differences of all allocations. The resulting conditional distribution has no unknown nuisance parameter.",
-        distributionFormula: "P₀(T=t | pooled data) = #{allocations yielding t}/C(N,n)",
-        pValueFormula: "p<sub>two</sub> = #{allocations: |T| ≥ |t<sub>obs</sub>|}/C(N,n)",
+        distributionFormula: String.raw `P_0(T=t \mid \text{pooled data}) = \frac{\#\{\text{allocations yielding } t\}}{C(N,n)}`,
+        pValueFormula: String.raw `p_{\text{two}} = \frac{\#\{\text{allocations}\colon |T| \ge |t_{\text{obs}}|\}}{C(N,n)}`,
         note: "Unstudentised label permutation is exactly calibrated under exchangeability, not merely equality of population means if variances or shapes differ. This demonstration fully enumerates a small sample; larger problems can use Monte Carlo permutations with an appropriate p-value correction.",
         compute(v, tail) {
             const x = parseNumberList(v.a, 2, 10), y = parseNumberList(v.b, 2, 10), g = x.concat(y), N = g.length, n = x.length, m = y.length;
@@ -253,14 +258,14 @@ export const ranksTests = [
             return {
                 ...r,
                 steps: [
-                    step("Define a contrast whose extremeness is of interest", "A difference of sample means is a useful signed measure of group separation. To obtain an exact unstudentised permutation reference, the null must justify exchangeability of the labels (identical outcome distributions, or an appropriate sharp null under complete randomisation). Equality of means alone is not sufficient.", "T= X̄−Ȳ", `x̄ = ${f(mean(x))}; ȳ = ${f(mean(y))}; Δ = ${f(obs)}`),
-                    step("Use the exchangeability null to define the sample space", "Hold the pooled observed values fixed. Under the null, every choice of n of the N indices to label as group A is equally likely; the remaining m observations are group B. This is the conditional set of possible experiments. It requires no fitted population distribution.", "N=n+m; &nbsp; Ω={A ⊂ {1,…,N}: |A|=n}; &nbsp; P₀(A | pooled)=1/C(N,n)", `C(${N},${n}) = ${count} assignments`),
-                    step("Push the uniform assignment law through the statistic", "For each allocation, recompute both group means and their difference. Allocations giving the same contrast are combined. The resulting distribution is the conditional law of T under H₀, obtained by counting rather than deriving a continuous pivot.", "T(A)=(Σ<sub>i∈A</sub>Zᵢ)/n − (Σ<sub>i∉A</sub>Zᵢ)/m<br>m₀(t)=#{A∈Ω:T(A)=t}/C(N,n)", `${pts.length} distinct values in the conditional null`),
+                    step("Define a contrast whose extremeness is of interest", "A difference of sample means is a useful signed measure of group separation. To obtain an exact unstudentised permutation reference, the null must justify exchangeability of the labels (identical outcome distributions, or an appropriate sharp null under complete randomisation). Equality of means alone is not sufficient.", String.raw `T = \bar{X}-\bar{Y}`, `x̄ = ${f(mean(x))}; ȳ = ${f(mean(y))}; Δ = ${f(obs)}`),
+                    step("Use the exchangeability null to define the sample space", "Hold the pooled observed values fixed. Under the null, every choice of n of the N indices to label as group A is equally likely; the remaining m observations are group B. This is the conditional set of possible experiments. It requires no fitted population distribution.", String.raw `N = n+m \quad \Omega = \{A \subset \{1,\ldots,N\}\colon |A|=n\} \quad P_0(A \mid \text{pooled}) = \frac{1}{C(N,n)}`, `C(${N},${n}) = ${count} assignments`),
+                    step("Push the uniform assignment law through the statistic", "For each allocation, recompute both group means and their difference. Allocations giving the same contrast are combined. The resulting distribution is the conditional law of T under H₀, obtained by counting rather than deriving a continuous pivot.", String.raw `T(A) = \frac{\sum_{i \in A} Z_i}{n}-\frac{\sum_{i \notin A} Z_i}{m} \\ m_0(t) = \frac{\#\{A \in \Omega\colon T(A)=t\}}{C(N,n)}`, `${pts.length} distinct values in the conditional null`),
                     discreteTailStep(r, {
                         variable: "T",
                         point: "t",
                         centre: "0",
-                        conditioning: "pooled values",
+                        conditioning: String.raw `\text{pooled values}`,
                         assignments: count,
                     }),
                 ],

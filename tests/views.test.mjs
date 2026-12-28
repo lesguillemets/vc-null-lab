@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { defaultInputs } from "../docs/js/core/inputs.js";
 import { TAILS } from "../docs/js/core/types.js";
 import { getTest, tests } from "../docs/js/tests/index.js";
+import { displayMath } from "../docs/js/ui/math.js";
 import { LabState } from "../docs/js/ui/state.js";
 import { coinComparison, navigation, overview, resultView, testPage } from "../docs/js/ui/views.js";
 
@@ -25,7 +26,11 @@ for (const definition of tests) {
       assert.ok(result.steps.length >= 4);
       for (const step of result.steps) {
         assert.ok(step.explanation.length >= 70, "Step explains why the calculation is justified");
-        assert.match(step.formula, /[=∼≈≤≥]/u, "Step has a symbolic expression");
+        assert.match(
+          displayMath(step.formula),
+          /<mo[^>]*>[=∼≈≤≥]/u,
+          "Step has a symbolic expression",
+        );
         assert.ok(step.value.length > 0, "Step has a numerical evaluation");
       }
       assert.equal((steps.match(/class="worked-equation"/g) ?? []).length, result.steps.length);
