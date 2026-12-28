@@ -5,7 +5,14 @@ import { TAILS } from "../docs/js/core/types.js";
 import { getTest, tests } from "../docs/js/tests/index.js";
 import { displayMath } from "../docs/js/ui/math.js";
 import { LabState } from "../docs/js/ui/state.js";
-import { coinComparison, navigation, overview, resultView, testPage } from "../docs/js/ui/views.js";
+import {
+  coinComparison,
+  navigation,
+  overview,
+  pValueRow,
+  resultView,
+  testPage,
+} from "../docs/js/ui/views.js";
 
 test("overview and search use the full catalogue", () => {
   assert.match(overview(), /23 tests/);
@@ -68,4 +75,21 @@ test("user-entered HTML is escaped in a test page", () => {
   const html = testPage(definition, { inputs, tail: "two" });
   assert.doesNotMatch(html, /<script>alert/);
   assert.match(html, /&lt;\/textarea&gt;/);
+});
+
+test("the card shows the p-value formula of the selected alternative", () => {
+  for (const definition of tests) {
+    const inputs = defaultInputs(definition);
+    if (!definition.tails) {
+      assert.equal(typeof definition.pValueFormula, "string", definition.id);
+      continue;
+    }
+    const rows = TAILS.map((tail) => pValueRow(definition, tail));
+    assert.equal(new Set(rows).size, TAILS.length, definition.id);
+    TAILS.forEach((tail, i) => {
+      assert.ok(testPage(definition, { inputs, tail }).includes(rows[i]), definition.id);
+    });
+    assert.match(rows[TAILS.indexOf("greater")], /upper tail/);
+    assert.match(rows[TAILS.indexOf("less")], /lower tail/);
+  }
 });

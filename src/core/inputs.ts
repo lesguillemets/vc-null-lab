@@ -59,7 +59,8 @@ export interface TestMetadata {
   readonly statisticFormula: string;
   readonly derivation: string;
   readonly distributionFormula: string;
-  readonly pValueFormula: string;
+  /** One formula per alternative, or a single one for right-tail discrepancy tests. */
+  readonly pValueFormula: string | Readonly<Record<Tail, string>>;
   readonly note: string;
 }
 interface TestSpec<F extends readonly Field[]> extends TestMetadata {

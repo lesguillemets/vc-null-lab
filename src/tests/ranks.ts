@@ -49,7 +49,11 @@ export const ranksTests = [
     derivation:
       "Conditional on the pooled observations and group sizes, every selection of n of the n+m labels as group A is equally likely under H₀. Recompute U for each allocation. Dynamic programming counts the number of label assignments giving each rank sum; divide by $\\binom{n+m}{n}$. This gives the finite-sample conditional null distribution without a variance estimate or asymptotic normal approximation.",
     distributionFormula: String.raw`P_0(U=u \mid \text{pooled data}) = \frac{\#\{\text{allocations with } U=u\}}{\binom{n+m}{n}}`,
-    pValueFormula: String.raw`p_{\text{two}} = P_0\left(\left|U-\frac{nm}{2}\right| \ge \left|U_{\text{obs}}-\frac{nm}{2}\right|\right)`,
+    pValueFormula: {
+      two: String.raw`p = P_0\left(\left|U-\frac{nm}{2}\right| \ge \left|U_{\text{obs}}-\frac{nm}{2}\right|\right)`,
+      greater: String.raw`p = P_0(U \ge U_{\text{obs}})`,
+      less: String.raw`p = P_0(U \le U_{\text{obs}})`,
+    },
     note: "This is not generally a test of equality of medians. Interpreting a significant result as a location shift requires additional assumptions about shape. The exact permutation two-sided definition uses distance from E₀[U]; other software may use doubled minimum tail or asymptotic tie corrections.",
     compute(v, tail) {
       const x = parseNumberList(v.a, 2, 12),
@@ -159,7 +163,11 @@ export const ranksTests = [
     derivation:
       "Condition on all nonzero absolute differences. Symmetry implies that all 2ᵐ sign assignments are equally likely, where m is the number of nonzero differences. The absolute-rank vector is now fixed. Enumerate possible sums of positive ranks using subset-sum dynamic programming. Ties share a midrank and are included in this conditional distribution.",
     distributionFormula: String.raw`P_0(W^+=w \mid |D|) = \frac{\#\{\text{sign assignments with } W^+=w\}}{2^m}`,
-    pValueFormula: String.raw`p_{\text{two}} = P_0\left(\left|W^+-\frac{m(m+1)}{4}\right| \ge \left|W^+_{\text{obs}}-\frac{m(m+1)}{4}\right|\right)`,
+    pValueFormula: {
+      two: String.raw`p = P_0\left(\left|W^+-\frac{m(m+1)}{4}\right| \ge \left|W^+_{\text{obs}}-\frac{m(m+1)}{4}\right|\right)`,
+      greater: String.raw`p = P_0(W^+ \ge W^+_{\text{obs}})`,
+      less: String.raw`p = P_0(W^+ \le W^+_{\text{obs}})`,
+    },
     note: "The null is stronger than merely median(D)=0. If differences are asymmetric, sign exchangeability conditional on magnitude need not hold. Software sometimes uses a normal approximation or a distinct rule for zero differences and ties.",
     compute(v, tail) {
       const x = parseNumberList(v.a, 2, 24),
@@ -266,7 +274,11 @@ export const ranksTests = [
     derivation:
       "Under H₀ each nonzero difference gives an independent Bernoulli(1/2) sign. Hence, conditional on m, exactly the same binomial probability calculation as the fair-coin test applies. No symmetry of magnitudes is required.",
     distributionFormula: String.raw`K \mid m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`,
-    pValueFormula: String.raw`p_{\text{two}} = P_0\left(\left|K-\frac{m}{2}\right| \ge \left|K_{\text{obs}}-\frac{m}{2}\right|\right)`,
+    pValueFormula: {
+      two: String.raw`p = P_0\left(\left|K-\frac{m}{2}\right| \ge \left|K_{\text{obs}}-\frac{m}{2}\right|\right)`,
+      greater: String.raw`p = P_0(K \ge K_{\text{obs}})`,
+      less: String.raw`p = P_0(K \le K_{\text{obs}})`,
+    },
     note: "For continuous differences, the null corresponds to zero being a median. With a point mass at zero, dropping zeros tests balance among nonzero differences specifically. The sign test sacrifices magnitude information but has weaker assumptions than the signed-rank test.",
     compute(v, tail) {
       const x = parseNumberList(v.a),
@@ -481,7 +493,11 @@ export const ranksTests = [
     derivation:
       "Under the null, the observed data values can be held fixed while reallocating n of N observations to A. There are $\\binom{N}{n}$ equally likely assignments. Compute a mean difference for every allocation; the observed absolute statistic is compared with the absolute differences of all allocations. The resulting conditional distribution has no unknown nuisance parameter.",
     distributionFormula: String.raw`P_0(T=t \mid \text{pooled data}) = \frac{\#\{\text{allocations yielding } t\}}{\binom{N}{n}}`,
-    pValueFormula: String.raw`p_{\text{two}} = \frac{\#\{\text{allocations}\colon |T| \ge |t_{\text{obs}}|\}}{\binom{N}{n}}`,
+    pValueFormula: {
+      two: String.raw`p = \frac{\#\{\text{allocations}\colon |T| \ge |t_{\text{obs}}|\}}{\binom{N}{n}}`,
+      greater: String.raw`p = \frac{\#\{\text{allocations}\colon T \ge t_{\text{obs}}\}}{\binom{N}{n}}`,
+      less: String.raw`p = \frac{\#\{\text{allocations}\colon T \le t_{\text{obs}}\}}{\binom{N}{n}}`,
+    },
     note: "Unstudentised label permutation is exactly calibrated under exchangeability, not merely equality of population means if variances or shapes differ. This demonstration fully enumerates a small sample; larger problems can use Monte Carlo permutations with an appropriate p-value correction.",
     compute(v, tail) {
       const x = parseNumberList(v.a, 2, 10),

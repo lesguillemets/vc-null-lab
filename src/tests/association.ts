@@ -31,7 +31,11 @@ export const associationTests = [
     derivation:
       "Under bivariate normality, Y conditional on X follows a normal linear regression with constant variance and slope β=ρσᵧ/σₓ. Under ρ=0 the slope is zero. The normalised least-squares slope is independent of the χ² residual variance estimate with n−2 degrees of freedom (intercept and slope fitted). The studentised slope simplifies to the displayed formula in r.",
     distributionFormula: String.raw`T \sim t_{n-2} \text{ under } H_0`,
-    pValueFormula: String.raw`p_{\text{two}} = 2P(t_{n-2} \ge |t_{\text{obs}}|)`,
+    pValueFormula: {
+      two: String.raw`p = 2P(t_{n-2} \ge |t_{\text{obs}}|)`,
+      greater: String.raw`p = P(t_{n-2} \ge t_{\text{obs}})`,
+      less: String.raw`p = P(t_{n-2} \le t_{\text{obs}})`,
+    },
     note: "A zero population Pearson correlation need not imply independence in general. The equivalence holds for bivariate normal distributions. The null here is specifically zero correlation, not absence of every kind of association.",
     compute(v, tail) {
       const x = parseNumberList(v.x, 3),
@@ -138,7 +142,11 @@ export const associationTests = [
     derivation:
       "Under independence, conditional on the unordered X and Y values, the assignment of Y values to X values is uniformly random. Convert the two vectors to midranks. Recompute Pearson correlation of the ranks for all n! permutations of the Y ranks, counting duplicate rank arrangements with their multiplicity. Summing the tail of this exact conditional reference calibrates the test without a bivariate normal assumption.",
     distributionFormula: String.raw`P_0(r_s=r \mid \text{ranks}) = \frac{\#\{\text{permutations with } r_s=r\}}{n!}`,
-    pValueFormula: String.raw`p_{\text{two}} = P_0(|r_s| \ge |r_{s,\text{obs}}|)`,
+    pValueFormula: {
+      two: String.raw`p = P_0(|r_s| \ge |r_{s,\text{obs}}|)`,
+      greater: String.raw`p = P_0(r_s \ge r_{s,\text{obs}})`,
+      less: String.raw`p = P_0(r_s \le r_{s,\text{obs}})`,
+    },
     note: "This is a permutation test of independence using Spearman’s statistic, not a general exact test of the weaker null ρₛ=0. The demonstration enumerates up to 8! permutations, including ties. Larger-sample implementations commonly use approximations or random resampling.",
     compute(v, tail) {
       const x = parseNumberList(v.x, 3, 8),
@@ -269,7 +277,11 @@ export const associationTests = [
     derivation:
       "OLS estimates minimise the unrestricted sum of squared residuals and are MLEs of the regression coefficients under Gaussian errors. Conditional on X, β̂ is normal with mean β and variance σ²/Sxx. The residual projection is orthogonal to the fitted-value projection, so SSE/σ² ∼ χ²ₙ₋₂ independently of β̂. The variance cancels from their studentised ratio.",
     distributionFormula: String.raw`T \sim t_{n-2} \text{ under } H_0`,
-    pValueFormula: String.raw`p_{\text{two}} = 2P(t_{n-2} \ge |t_{\text{obs}}|)`,
+    pValueFormula: {
+      two: String.raw`p = 2P(t_{n-2} \ge |t_{\text{obs}}|)`,
+      greater: String.raw`p = P(t_{n-2} \ge t_{\text{obs}})`,
+      less: String.raw`p = P(t_{n-2} \le t_{\text{obs}})`,
+    },
     note: "A coefficient test in multiple regression follows the same principle with SE = s√[(XᵀX)⁻¹]ⱼⱼ and n−rank(X) degrees of freedom. Heteroscedasticity-robust tests use different SEs and approximate calibration. This demo fits simple regression.",
     compute(v, tail) {
       const x = parseNumberList(v.x, 3),

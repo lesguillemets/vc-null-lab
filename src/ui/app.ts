@@ -4,7 +4,7 @@ import { TAILS, type Tail } from "../core/types.js";
 import { getTest } from "../tests/index.js";
 import { errorMessage, escapeHtml } from "./html.js";
 import { isCoinTest, LabState } from "./state.js";
-import { coinComparison, navigation, overview, resultView, testPage } from "./views.js";
+import { coinComparison, navigation, overview, pValueRow, resultView, testPage } from "./views.js";
 
 function element<T extends HTMLElement = HTMLElement>(selector: string): T {
   const value = document.querySelector<T>(selector);
@@ -67,6 +67,7 @@ function renderTest(test: StatisticalTest): void {
     select.addEventListener("change", () => {
       if (!isTail(select.value)) return;
       state.setTail(test, select.value);
+      element("#p-value-formula").innerHTML = pValueRow(test, select.value);
       update(test);
     });
   }

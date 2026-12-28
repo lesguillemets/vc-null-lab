@@ -45,7 +45,7 @@ test("every authored formula converts to balanced MathML", () => {
     const formulas = [
       definition.statisticFormula,
       definition.distributionFormula,
-      definition.pValueFormula,
+      ...(definition.tails ? Object.values(definition.pValueFormula) : [definition.pValueFormula]),
     ];
     const prose = [definition.nullHypothesis, definition.alternative];
     for (const tail of definition.tails ? ["two", "greater", "less"] : ["greater"]) {

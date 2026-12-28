@@ -157,8 +157,21 @@ function nearbyTests(test: StatisticalTest): string {
     </div>
   `;
 }
+const TAIL_NAMES: Readonly<Record<Tail, string>> = {
+  two: "two-sided",
+  greater: "upper tail",
+  less: "lower tail",
+};
+/** The p-value formula of the card, for the selected alternative. */
+export function pValueRow({ pValueFormula: formula }: StatisticalTest, tail: Tail): string {
+  const [label, tex] =
+    typeof formula === "string"
+      ? ["p-value", formula]
+      : [`p-value (${TAIL_NAMES[tail]})`, formula[tail]];
+  return `<h4>${label}</h4><div class="equation">${displayMath(tex)}</div>`;
+}
 /** The whole test in symbols, before the explanation in words. */
-function glanceCard(test: StatisticalTest): string {
+function glanceCard(test: StatisticalTest, tail: Tail): string {
   const row = (label: string, content: string) =>
     `<div><h4>${label}</h4><div class="equation">${content}</div></div>`;
   return `
@@ -174,7 +187,7 @@ function glanceCard(test: StatisticalTest): string {
           ${row("Hypotheses", `<p>${proseMath(test.nullHypothesis)}</p><p>${proseMath(test.alternative)}</p>`)}
           ${row("Test statistic", displayMath(test.statisticFormula))}
           ${row("Null distribution", displayMath(test.distributionFormula))}
-          ${row(test.tails ? "p-value (two-sided)" : "p-value", displayMath(test.pValueFormula))}
+          <div id="p-value-formula">${pValueRow(test, tail)}</div>
         </div>
       </div>
     </section>
@@ -202,7 +215,7 @@ export function testPage(test: StatisticalTest, state: TestState): string {
         </div>
         <div class="result-pane" id="result" aria-live="polite"></div>
       </div>
-      ${glanceCard(test)}
+      ${glanceCard(test, state.tail)}
       <div class="calc" id="summary" hidden></div>
       <details class="calc" id="calc">
         <summary class="walkthrough-heading">From data to p-value, step by step</summary>

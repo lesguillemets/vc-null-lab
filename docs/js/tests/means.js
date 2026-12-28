@@ -33,7 +33,11 @@ export const meansTests = [
         statisticFormula: String.raw `Z = \frac{\bar{X}-\mu_0}{\sigma/\sqrt{n}}`,
         derivation: "The mean of independent normal observations is itself normal: X̄ ∼ N(μ,σ²/n). Under H₀, subtract μ₀ and divide by its known standard deviation. This eliminates all unknown parameters from the null distribution.",
         distributionFormula: String.raw `Z \sim N(0,1) \text{ exactly under the normal model.}`,
-        pValueFormula: String.raw `p_{\text{two}} = 2[1-\Phi(|z|)]`,
+        pValueFormula: {
+            two: String.raw `p = 2[1-\Phi(|z|)]`,
+            greater: String.raw `p = 1-\Phi(z)`,
+            less: String.raw `p = \Phi(z)`,
+        },
         note: "The key contrast with Student’s t is that σ is known. Replacing σ with the random sample standard deviation changes the finite-sample null distribution.",
         compute(v, tail) {
             const se = v.sigma / Math.sqrt(v.n), r = normalReference((v.m - v.mu) / se, tail);
@@ -85,7 +89,11 @@ export const meansTests = [
         statisticFormula: String.raw `s^2 = \frac{\sum_i (X_i-\bar{X})^2}{n-1} \\ T = \frac{\bar{X}-\mu_0}{s/\sqrt{n}}`,
         derivation: "Normality gives two independent quantities: Z=(X̄−μ₀)/(σ/√n) ∼ N(0,1) and V=(n−1)s²/σ² ∼ χ²ₙ₋₁. Their ratio Z/√(V/(n−1)) is exactly Student’s t. The unknown σ cancels; we need not plug in σ̂ and pretend it is fixed.",
         distributionFormula: String.raw `T \sim t_{n-1} \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} = 2P(t_{n-1} \ge |t_{\text{obs}}|)`,
+        pValueFormula: {
+            two: String.raw `p = 2P(t_{n-1} \ge |t_{\text{obs}}|)`,
+            greater: String.raw `p = P(t_{n-1} \ge t_{\text{obs}})`,
+            less: String.raw `p = P(t_{n-1} \le t_{\text{obs}})`,
+        },
         note: "The sample-variance denominator uses n−1, not the normal-model MLE denominator n. The t distribution includes uncertainty from estimating the variance.",
         compute(v, tail) {
             const a = parseNumberList(v.a), n = a.length, m = mean(a), s = Math.sqrt(variance(a));
@@ -139,7 +147,11 @@ export const meansTests = [
         statisticFormula: String.raw `D_i = B_i-A_i \quad T = \frac{\bar{D}-\delta_0}{s_D/\sqrt{n}}`,
         derivation: "Reduce each pair to one observation Dᵢ. This is a one-sample t-test on the differences. Under H₀, the normalised mean and scaled sample variance of D are independent normal and chi-square variables. Their studentised ratio follows tₙ₋₁.",
         distributionFormula: String.raw `T \sim t_{n-1} \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} = 2P(t_{n-1} \ge |t_{\text{obs}}|)`,
+        pValueFormula: {
+            two: String.raw `p = 2P(t_{n-1} \ge |t_{\text{obs}}|)`,
+            greater: String.raw `p = P(t_{n-1} \ge t_{\text{obs}})`,
+            less: String.raw `p = P(t_{n-1} \le t_{\text{obs}})`,
+        },
         note: "The sample size is the number of pairs. Ignoring pairing uses the wrong standard error; variance of a difference includes the covariance term.",
         compute(v, tail) {
             const a = parseNumberList(v.a), b = parseNumberList(v.b);
@@ -192,7 +204,11 @@ export const meansTests = [
         statisticFormula: String.raw `a = \frac{s_1^2}{n_1} \quad b = \frac{s_2^2}{n_2} \\ T = \frac{\bar{X}-\bar{Y}}{\sqrt{a+b}} \\ \nu = \frac{(a+b)^2}{\frac{a^2}{n_1-1}+\frac{b^2}{n_2-1}}`,
         derivation: "The mean difference is normal with variance σ₁²/n₁+σ₂²/n₂. The estimated variance is a weighted sum of two independent scaled χ² variables, independent of the mean difference under normality. Unlike the equal-variance case, this sum is not generally scaled χ². The Welch–Satterthwaite approximation matches its first two moments to a scaled χ² distribution, using sample variances for the unknown weights. The resulting reference is an approximate t with estimated, possibly non-integer degrees of freedom.",
         distributionFormula: String.raw `T \approx t_\nu \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} \approx 2P(t_\nu \ge |t_{\text{obs}}|)`,
+        pValueFormula: {
+            two: String.raw `p \approx 2P(t_\nu \ge |t_{\text{obs}}|)`,
+            greater: String.raw `p \approx P(t_\nu \ge t_{\text{obs}})`,
+            less: String.raw `p \approx P(t_\nu \le t_{\text{obs}})`,
+        },
         note: "The unequal-variance normal two-sample problem (Behrens–Fisher) does not yield the usual exact t pivot. Welch is a highly useful approximation; it is not obtained by merely fitting a common null variance.",
         compute(v, tail) {
             const x = parseNumberList(v.a), y = parseNumberList(v.b), n = x.length, m = y.length, a = variance(x) / n, b = variance(y) / m, se = Math.sqrt(a + b);
@@ -251,7 +267,11 @@ export const meansTests = [
         statisticFormula: String.raw `s_p^2 = \frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2} \\ T = \frac{\bar{X}-\bar{Y}}{s_p\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}}`,
         derivation: "Each sample’s within-group sum of squares divided by σ² is χ² with nⱼ−1 degrees of freedom. Their sum is χ² with n₁+n₂−2 degrees, independent of the mean difference. Under H₀ the latter divided by σ√(1/n₁+1/n₂) is standard normal. Taking the ratio gives a t pivot in which σ cancels.",
         distributionFormula: String.raw `T \sim t_{n_1+n_2-2} \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} = 2P(t_{n_1+n_2-2} \ge |t_{\text{obs}}|)`,
+        pValueFormula: {
+            two: String.raw `p = 2P(t_{n_1+n_2-2} \ge |t_{\text{obs}}|)`,
+            greater: String.raw `p = P(t_{n_1+n_2-2} \ge t_{\text{obs}})`,
+            less: String.raw `p = P(t_{n_1+n_2-2} \le t_{\text{obs}})`,
+        },
         note: "The variance is pooled around each group’s own mean, even though the null assumes equal means. This residual variance estimate is independent of the mean contrast. Compare Welch’s test if variances may differ.",
         compute(v, tail) {
             const x = parseNumberList(v.a), y = parseNumberList(v.b), n = x.length, m = y.length, df = n + m - 2, sp = ((n - 1) * variance(x) + (m - 1) * variance(y)) / df, se = Math.sqrt(sp * (1 / n + 1 / m));
@@ -311,7 +331,11 @@ export const meansTests = [
         statisticFormula: String.raw `Q = \frac{(n-1)s^2}{\sigma_0^2}`,
         derivation: "For the normal model, the residual vector after subtracting the sample mean is an orthogonal projection of an n-dimensional isotropic normal vector onto an (n−1)-dimensional subspace. Its squared norm divided by σ² is a sum of n−1 independent squared standard normals. Under H₀, substitute the known σ₀².",
         distributionFormula: String.raw `Q \sim \chi^2_{n-1} \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} = \min(1, 2\min[P(Q \le q), P(Q \ge q)])`,
+        pValueFormula: {
+            two: String.raw `p = \min(1, 2\min[P(Q \le q), P(Q \ge q)])`,
+            greater: String.raw `p = P(Q \ge q)`,
+            less: String.raw `p = P(Q \le q)`,
+        },
         note: "Because χ² is asymmetric, a two-sided equal-tail test is not generally equivalent to selecting values equally far from E[Q]. Both tails are selected to have the same probability as the smaller observed tail.",
         compute(v, tail) {
             const a = parseNumberList(v.a), n = a.length, s2 = variance(a), d = n - 1, q = (d * s2) / v.sigma ** 2;
@@ -372,7 +396,11 @@ export const meansTests = [
         statisticFormula: String.raw `F = \frac{s_1^2}{s_2^2}`,
         derivation: "Under normality (nⱼ−1)sⱼ²/σⱼ² ∼ χ²ₙⱼ₋₁ independently. Under the null σ₁²=σ₂², dividing the two scaled χ² variables after correcting for degrees of freedom yields the F distribution.",
         distributionFormula: String.raw `F \sim F_{n_1-1,n_2-1} \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} = \min(1, 2\min[P(F \le f), P(F \ge f)])`,
+        pValueFormula: {
+            two: String.raw `p = \min(1, 2\min[P(F \le f), P(F \ge f)])`,
+            greater: String.raw `p = P(F \ge f)`,
+            less: String.raw `p = P(F \le f)`,
+        },
         note: "The two-sided definition uses equal tail areas. Do not use the F-test of equal variances as an automatic prerequisite for choosing between pooled and Welch t-tests; such a selection procedure changes the overall testing properties.",
         compute(v, tail) {
             const x = parseNumberList(v.a), y = parseNumberList(v.b), s1 = variance(x), s2 = variance(y), a = x.length - 1, b = y.length - 1;

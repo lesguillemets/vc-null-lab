@@ -2,7 +2,7 @@ import { TAILS } from "../core/types.js";
 import { getTest } from "../tests/index.js";
 import { errorMessage, escapeHtml } from "./html.js";
 import { isCoinTest, LabState } from "./state.js";
-import { coinComparison, navigation, overview, resultView, testPage } from "./views.js";
+import { coinComparison, navigation, overview, pValueRow, resultView, testPage } from "./views.js";
 function element(selector) {
     const value = document.querySelector(selector);
     if (!value)
@@ -69,6 +69,7 @@ function renderTest(test) {
             if (!isTail(select.value))
                 return;
             state.setTail(test, select.value);
+            element("#p-value-formula").innerHTML = pValueRow(test, select.value);
             update(test);
         });
     }

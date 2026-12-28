@@ -46,7 +46,11 @@ export const proportionsTests = [
         statisticFormula: String.raw `K = \sum_i X_i \quad \hat{\theta} = \frac{K}{n}`,
         derivation: "Under H₀ the distribution is fully specified. Every possible sequence with k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ; there are $\\binom{n}{k}$ such sequences.",
         distributionFormula: String.raw `P_0(K = k) = \binom{n}{k}\,\theta_0^k(1-\theta_0)^{n-k}`,
-        pValueFormula: String.raw `p_{\text{two}} = \sum_{k\colon P_0(K=k) \le P_0(K=x)} P_0(K = k)`,
+        pValueFormula: {
+            two: String.raw `p = \sum_{k\colon P_0(K=k) \le P_0(K=x)} P_0(K = k)`,
+            greater: String.raw `p = \sum_{k \ge x} P_0(K = k)`,
+            less: String.raw `p = \sum_{k \le x} P_0(K = k)`,
+        },
         note: "The two-sided definition here orders outcomes by their null probability (as in R’s binom.test). The doubled smaller tail is another convention and can yield a different p-value. The one-sided versions sum counts at or beyond x. Exact discrete p-values can be conservative.",
         compute(v, tail) {
             check(v.x <= v.n, "Heads cannot exceed tosses.");
@@ -121,7 +125,11 @@ export const proportionsTests = [
         statisticFormula: String.raw `\hat{\theta}_1 = \frac{x_1}{n_1} \quad \hat{\theta}_2 = \frac{x_2}{n_2} \quad \tilde{\theta} = \frac{x_1+x_2}{n_1+n_2} \\ z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}`,
         derivation: "Under the null, the likelihood is proportional to θ<sup>x₁+x₂</sup>(1−θ)<sup>n₁+n₂−x₁−x₂</sup>. Differentiation gives the pooled MLE θ̃. Under H₀ the difference of proportions has mean zero and variance θ(1−θ)(1/n₁+1/n₂). Replacing unknown θ with its consistent null estimate and applying the CLT and Slutsky’s theorem yields an asymptotically standard-normal statistic.",
         distributionFormula: String.raw `Z \xrightarrow{d} N(0,1) \text{ under } H_0`,
-        pValueFormula: String.raw `p_{\text{two}} \approx 2[1-\Phi(|z|)]`,
+        pValueFormula: {
+            two: String.raw `p \approx 2[1-\Phi(|z|)]`,
+            greater: String.raw `p \approx 1-\Phi(z)`,
+            less: String.raw `p \approx \Phi(z)`,
+        },
         note: "This is the uncorrected score test, not an exact probability computed with θ̃ fixed. The plug-in normal approximation differs from conditioning (Fisher’s exact test). Its squared statistic is the Pearson χ² statistic for the associated 2×2 table.",
         compute(v, tail) {
             const { p1, p2, p, n1, n2 } = coins(v);
@@ -175,7 +183,11 @@ export const proportionsTests = [
         statisticFormula: String.raw `K_1 \text{ given } K_1+K_2 = m`,
         derivation: "Under H₀ the joint probability of (k, m−k) is $\\binom{n_1}{k}\\binom{n_2}{m-k}\\theta^m(1-\\theta)^{N-m}$. Dividing by the binomial probability of the total m cancels the unknown θ exactly. Every allocation of the fixed m heads across the N tosses is equally likely.",
         distributionFormula: String.raw `P_0(K_1=k \mid M=m) = \frac{\binom{n_1}{k}\binom{n_2}{m-k}}{\binom{n_1+n_2}{m}}`,
-        pValueFormula: String.raw `p_{\text{two}} = \sum_{k\colon P_0(k \mid m) \le P_0(x_1 \mid m)} P_0(k \mid m)`,
+        pValueFormula: {
+            two: String.raw `p = \sum_{k\colon P_0(k \mid m) \le P_0(x_1 \mid m)} P_0(k \mid m)`,
+            greater: String.raw `p = \sum_{k \ge x_1} P_0(k \mid m)`,
+            less: String.raw `p = \sum_{k \le x_1} P_0(k \mid m)`,
+        },
         note: "This implementation uses probability ordering for the two-sided test (not necessarily twice a one-sided tail). Conditioning eliminates the nuisance parameter, rather than substituting its MLE. The price is discreteness and sometimes reduced power.",
         compute(v, tail) {
             const { n1, n2, x1, x2 } = coins(v), N = n1 + n2, m = x1 + x2, lo = Math.max(0, m - n2), hi = Math.min(n1, m);
@@ -318,7 +330,11 @@ export const proportionsTests = [
         statisticFormula: String.raw `m = b+c \quad K = b`,
         derivation: "Under H₀ the two discordant outcomes have equal probabilities. Conditioning on discordance gives P(A=1,B=0 | discordant) = π₁₀/(π₁₀+π₀₁) = 1/2. Conditional on m discordant observations, the count b therefore has a Binomial(m,1/2) distribution. The concordant counts drop out.",
         distributionFormula: String.raw `K \mid m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`,
-        pValueFormula: String.raw `p_{\text{two}} = P_0\left(\left|K-\frac{m}{2}\right| \ge \left|b-\frac{m}{2}\right|\right)`,
+        pValueFormula: {
+            two: String.raw `p = P_0\left(\left|K-\frac{m}{2}\right| \ge \left|b-\frac{m}{2}\right|\right)`,
+            greater: String.raw `p = P_0(K \ge b)`,
+            less: String.raw `p = P_0(K \le b)`,
+        },
         note: "This is the paired-binary counterpart to a sign test. The usual uncorrected asymptotic McNemar statistic (b−c)²/(b+c) has a χ²₁ reference for many discordant pairs. The exact conditional version avoids that approximation.",
         compute(v, tail) {
             const m = v.b + v.c, pts = Array.from({ length: m + 1 }, (_, i) => ({ x: i, p: binomialMass(m, i, 0.5) })), r = exactReference(pts, v.b, tail, m / 2, `Binomial(${m}, 0.5)`, "b");
