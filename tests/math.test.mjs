@@ -53,9 +53,10 @@ test("every authored formula converts to balanced MathML", () => {
       if (result.summary) {
         const { reading, assumptions, extreme, calculation } = result.summary;
         prose.push(reading);
-        for (const { text, formula } of [assumptions, extreme, ...calculation]) {
+        for (const { text, formula, value } of [assumptions, extreme, ...calculation]) {
           prose.push(text);
           if (formula) formulas.push(formula);
+          if (value) formulas.push(value);
         }
       }
     }

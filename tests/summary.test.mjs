@@ -49,3 +49,20 @@ test("summaries render for every tail and for boundary data", () => {
     }
   }
 });
+
+test("the general formulas do not depend on the data, only the evaluations do", () => {
+  for (const [id, inputs] of [
+    ["one-t", { a: "1,2,4,8", mu: "3" }],
+    ["fisher", { n1: "12", x1: "3", n2: "9", x2: "7" }],
+  ]) {
+    for (const tail of TAILS) {
+      const blocks = [{}, inputs].map((data) => {
+        const { assumptions, extreme, calculation } = run(id, data, tail).summary;
+        return [assumptions, extreme, ...calculation];
+      });
+      const general = blocks.map((list) => list.map(({ text, formula }) => [text, formula]));
+      assert.deepEqual(general[0], general[1]);
+      assert.notDeepEqual(blocks[0], blocks[1]);
+    }
+  }
+});

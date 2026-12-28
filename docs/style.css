@@ -452,6 +452,13 @@ main {
   padding: 6px 15px;
   border-left: 3px solid #8ab8a2;
 }
+#summary .with-data {
+  padding: 5px 15px 0 18px;
+  overflow-x: auto;
+}
+#summary .with-data .worked-label {
+  margin: 0;
+}
 #summary .extreme {
   border-color: var(--tail);
   color: var(--tail);

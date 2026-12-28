@@ -219,6 +219,10 @@ export function testPage(test: StatisticalTest, state: TestState): string {
 function summaryBlock(item: SummaryBlock, className = "equation"): string {
   return `<p>${proseMath(item.text)}</p>${
     item.formula ? `<div class="${className}">${displayMath(item.formula)}</div>` : ""
+  }${
+    item.value
+      ? `<div class="with-data"><span class="worked-label">With these data</span>${displayMath(item.value)}</div>`
+      : ""
   }`;
 }
 function summaryView(summary: TestSummary, pValue: number): string {

@@ -1,6 +1,10 @@
 /** Helpers for the short account of a p-value: assumptions, extreme outcomes, calculation. */
 import { formatNumber } from "./statistics.js";
-export const block = (text, formula) => ({ text, formula });
+export const block = (text, formula, value) => ({
+    text,
+    formula,
+    value,
+});
 /** A number as TeX, with powers of ten written out. */
 export function texNumber(x) {
     const [digits, exponent] = formatNumber(x).split("e");

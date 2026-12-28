@@ -77,34 +77,39 @@ export const meansTests = [
             const a = parseNumberList(v.a), n = a.length, m = mean(a), s = Math.sqrt(variance(a));
             check(s > 0, "The sample variance must be positive.");
             const se = s / Math.sqrt(n), r = studentReference((m - v.mu) / se, n - 1, tail);
-            const mu = texNumber(v.mu), cut = texShort(tail === "two" ? Math.abs(r.statistic) : r.statistic), [closeness, region, area] = {
+            const mu = texNumber(v.mu), observed = texShort(r.statistic), cut = texShort(tail === "two" ? Math.abs(r.statistic) : r.statistic), [closeness, region, regionValue, area, areaValue] = {
                 two: [
                     "at least as far from 0 as ours",
-                    String.raw `|t| \ge ${cut}`,
-                    String.raw `2\int_{${cut}}^{\infty} f(u)\,du`,
+                    String.raw `|T| \ge |t_{\text{obs}}|`,
+                    String.raw `|T| \ge ${cut}`,
+                    String.raw `2\int_{|t_{\text{obs}}|}^{\infty} f_{n-1}(u)\,du`,
+                    String.raw `2\int_{${cut}}^{\infty} f_{${n - 1}}(u)\,du`,
                 ],
                 greater: [
                     "at least as large as ours",
-                    String.raw `t \ge ${cut}`,
-                    String.raw `\int_{${cut}}^{\infty} f(u)\,du`,
+                    String.raw `T \ge t_{\text{obs}}`,
+                    String.raw `T \ge ${cut}`,
+                    String.raw `\int_{t_{\text{obs}}}^{\infty} f_{n-1}(u)\,du`,
+                    String.raw `\int_{${cut}}^{\infty} f_{${n - 1}}(u)\,du`,
                 ],
                 less: [
                     "as low as ours or lower",
-                    String.raw `t \le ${cut}`,
-                    String.raw `\int_{-\infty}^{${cut}} f(u)\,du`,
+                    String.raw `T \le t_{\text{obs}}`,
+                    String.raw `T \le ${cut}`,
+                    String.raw `\int_{-\infty}^{t_{\text{obs}}} f_{n-1}(u)\,du`,
+                    String.raw `\int_{-\infty}^{${cut}} f_{${n - 1}}(u)\,du`,
                 ],
             }[tail];
             return {
                 ...r,
                 summary: {
                     reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $t$ ${closeness}.`,
-                    assumptions: block(`The ${n} observations are independent draws from one normal distribution. Its mean is $${mu}$: that is $H_0$. Its standard deviation $\\sigma$ can be anything.`),
-                    extreme: block(`We measure how far the sample mean is from $${mu}$, in units of its estimated standard error. Our sample gives $t = ${texShort(r.statistic)}$. A sample is at least as extreme if its $t$ is ${closeness}:`, region),
+                    assumptions: block("The $n$ observations are independent draws from one normal distribution. Its mean is $\\mu_0$: that is $H_0$. Its standard deviation $\\sigma$ can be anything.", undefined, String.raw `n = ${n} \quad \mu_0 = ${mu}`),
+                    extreme: block(`$T$ is the distance of the sample mean from $\\mu_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\bar{X}-\mu_0}{S/\sqrt{n}} \quad ${region}`, String.raw `t_{\text{obs}} = ${observed} \quad ${regionValue}`),
                     calculation: [
-                        block(`Imagine drawing ${n} new values from the normal distribution in $H_0$ and computing $t$ from them, over and over. Each new sample gives a different $t$:`, String.raw `x_1,\ldots,x_{${n}} \quad \xrightarrow{} \quad t = \frac{\bar{x}-${v.mu < 0 ? `(${mu})` : mu}}{s/\sqrt{${n}}}`),
-                        block("The p-value is the probability that such a sample lands in the extreme region. The draws are independent, so the density of a whole sample is the product of the densities of its values, where $f_0$ is the normal curve in $H_0$. We add this up over every sample that is extreme:", String.raw `p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_{${n}})\,dx_1 \ldots dx_{${n}}`),
-                        block(`Only $t$ decides whether a sample is extreme, so we can first group the samples by their $t$. Adding up the density within each group leaves a single curve, the $t$ distribution with ${n} − 1 = ${n - 1} degrees of freedom. It is the curve in the plot, and it is the same whatever $\\sigma$ is:`, String.raw `f(u) \approx ${texShort(studentDensity(0, n - 1))} \left(1+\frac{u^2}{${n - 1}}\right)^{-${n}/2}`),
-                        block("What is left is the red area under that curve:", String.raw `p = ${area} \approx ${texShort(r.pValue)}`),
+                        block("The p-value is the probability that a new sample drawn under $H_0$ is extreme. The draws are independent, so the density of a whole sample is the product of the normal densities $f_0$ of its values. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_n)\,dx_1 \ldots dx_n`),
+                        block("Only $T$ decides whether a sample is extreme, so we can first collect the samples with the same $T$. This leaves the density of $T$ alone: the $t$ distribution with $n-1$ degrees of freedom, the curve in the plot. It is the same whatever $\\sigma$ is. The constant $c_{n-1}$ makes the total area 1.", String.raw `f_{n-1}(u) = c_{n-1}\left(1+\frac{u^2}{n-1}\right)^{-n/2}`, String.raw `f_{${n - 1}}(u) \approx ${texShort(studentDensity(0, n - 1))}\left(1+\frac{u^2}{${n - 1}}\right)^{-${n / 2}}`),
+                        block("The p-value is the area under this curve over the extreme region, shown in red in the plot.", `p = ${area}`, String.raw `p = ${areaValue} \approx ${texShort(r.pValue)}`),
                     ],
                 },
                 steps: [

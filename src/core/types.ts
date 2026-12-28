@@ -54,7 +54,10 @@ export interface CalculationStep {
  * Only numbers may be interpolated, never raw input text. */
 export interface SummaryBlock {
   readonly text: string;
+  /** General expression in the symbols of the test, independent of the live data. */
   readonly formula?: string;
+  /** The same expression evaluated for the live data. */
+  readonly value?: string;
 }
 /** What the p-value means for the live data, before the detailed derivation. */
 export interface TestSummary {

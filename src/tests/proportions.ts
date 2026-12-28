@@ -1,10 +1,10 @@
 import { chiSquareReference, exactReference, normalReference } from "../core/calibration.js";
 import { continuousTailStep, discreteTailStep, step } from "../core/derivation.js";
-import { binomialMass, hypergeometricMass, logChoose } from "../core/distributions.js";
+import { binomialMass, hypergeometricMass } from "../core/distributions.js";
 import type { InputValues } from "../core/inputs.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, parseNumberList, sum } from "../core/statistics.js";
-import { block, share, tailConditions, texNumber, texShort } from "../core/summary.js";
+import { block, share, tailConditions, texShort } from "../core/summary.js";
 
 const coinFields = [
   numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
@@ -199,23 +199,21 @@ export const proportionsTests = [
         "probability",
       );
       const conditions = tailConditions(r.distribution.points),
-        ways = (n: number, k: number) => {
-          const count = Math.exp(logChoose(n, k));
-          return count < 1e9 ? String(Math.round(count)) : texNumber(count);
-        },
-        choices = ways(N, m),
-        [outcome, rule] = {
+        [outcome, rule, region] = {
           two: [
             "split between the coins in a way no more likely than ours",
-            "A split is at least as extreme if it is <strong>no more probable than ours</strong>. This ranks splits by their probability, not by how far they are from the expected share. Here that means:",
+            "A split is at least as extreme if it is <strong>no more probable</strong> than the observed one. This ranks splits by their probability, not by how far they are from the expected share.",
+            String.raw`P_0(k) \le P_0(x_1)`,
           ],
           greater: [
             `give coin A ${x1} or more of them`,
-            "A split is at least as extreme if coin A gets as many heads as ours or more:",
+            "A split is at least as extreme if coin A gets at least as many heads as observed.",
+            String.raw`k \ge x_1`,
           ],
           less: [
             `give coin A ${x1} or fewer of them`,
-            "A split is at least as extreme if coin A gets as many heads as ours or fewer:",
+            "A split is at least as extreme if coin A gets at most as many heads as observed.",
+            String.raw`k \le x_1`,
           ],
         }[tail];
       return {
@@ -223,30 +221,33 @@ export const proportionsTests = [
         summary: {
           reading: `If both coins had the same chance of heads, and ${m} of the ${N} tosses came up heads, those heads would ${outcome} ${share(r.pValue)} of the time.`,
           assumptions: block(
-            `All ${N} tosses are independent, and both coins have the same chance of heads: that is $H_0$. We take the total of ${m} heads as given, and ask only how they were split between the coins.`,
+            "Coin A is tossed $n_1$ times and coin B $n_2$ times, $N = n_1+n_2$ in all. The tosses are independent, and both coins have the same chance of heads: that is $H_0$. We take the total number of heads $m$ as given, and ask only how the heads were split between the coins.",
+            undefined,
+            String.raw`n_1 = ${n1} \quad n_2 = ${n2} \quad N = ${N} \quad m = ${m}`,
           ),
           extreme: block(
-            `Coin A got ${x1} of the ${m} heads. Write $k$ for the number it could have got. ${rule}`,
-            conditions.length
-              ? conditions.join(String.raw` \quad \text{or} \quad `)
-              : String.raw`\text{every possible } k`,
+            `Coin A got $x_1$ of the $m$ heads. Let $P_0(k)$ be the probability under $H_0$ that it gets $k$ of them. ${rule}`,
+            region,
+            String.raw`x_1 = ${x1} \quad ${
+              conditions.length
+                ? conditions.join(String.raw` \text{ or } `)
+                : String.raw`\text{every possible } k`
+            }`,
           ),
           calculation: [
             block(
-              `Line up all ${N} tosses: ${n1} from coin A, then ${n2} from coin B. Choose which ${m} of them are the heads. If the coins are the same, no toss is more likely to be a head than any other, so every choice is equally likely. The number of choices is:`,
-              `C(${N},${m}) ${choices.includes("times") ? String.raw`\approx` : "="} ${choices}`,
+              "Under $H_0$, any $m$ of the $N$ tosses are equally likely to be the heads. So $P_0(k)$ is the share of these choices with $k$ heads from coin A and $m-k$ from coin B.",
+              String.raw`P_0(k) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(N,m)}`,
+              String.raw`P_0(${x1}) = \frac{C(${n1},${x1})\,C(${n2},${x2})}{C(${N},${m})} \approx ${texShort(pts[x1 - lo].p)}`,
             ),
             block(
-              `Now count the choices that give coin A exactly $k$ heads. Pick $k$ of its ${n1} tosses, and the other $${m}-k$ heads from coin B’s ${n2} tosses:`,
-              String.raw`C(${n1},k) \times C(${n2},${m}-k)`,
-            ),
-            block(
-              `Because all choices are equally likely, the probability is the matching choices divided by all choices. For our own split, $k = ${x1}$:`,
-              String.raw`P(k) = \frac{C(${n1},k) \times C(${n2},${m}-k)}{C(${N},${m})} \quad P(${x1}) = \frac{${ways(n1, x1)} \times ${ways(n2, x2)}}{${choices}} \approx ${texShort(pts[x1 - lo].p)}`,
-            ),
-            block(
-              "The p-value adds up this probability over every extreme split, the red bars in the plot:",
-              String.raw`p = \sum_{${conditions.length ? conditions.join(String.raw` \text{ or } `) : String.raw`\text{all } k`}} P(k) \approx ${texShort(r.pValue)}`,
+              "The p-value is the total probability of the extreme splits, the red bars in the plot.",
+              String.raw`p = \sum_{k\colon ${region}} P_0(k)`,
+              String.raw`p = \sum_{${
+                conditions.length
+                  ? conditions.join(String.raw` \text{ or } `)
+                  : String.raw`\text{all } k`
+              }} P_0(k) \approx ${texShort(r.pValue)}`,
             ),
           ],
         },
