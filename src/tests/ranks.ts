@@ -74,12 +74,13 @@ export const ranksTests = [
         summary: {
           reading: `If both groups came from the same distribution, all ways to assign these ranks to the groups would be equally likely, and ${share(r.pValue)} of them give a $U$ ${closenessValue}.`,
           assumptions: block(
-            "The $n$ values in group A and the $m$ values in group B are all independent draws from the same distribution: that is $H_0$. The distribution can have any shape. We take the $n+m$ ranks as given, and ask only which of them went to group A.",
+            "The $n$ values in group A are draws from a distribution $F$, and the $m$ values in group B from a distribution $G$. All are independent. $F$ and $G$ can have any shape.",
             undefined,
             String.raw`n = ${n} \quad m = ${m}`,
           ),
+          nullHypothesis: block("The two distributions are the same.", String.raw`H_0\colon F = G`),
           extreme: block(
-            `Compare every value in A with every value in B. $U$ counts the pairs in which the A value is larger, with a tie counting as one half. Under $H_0$ we expect half of the $nm$ pairs. An assignment is at least as extreme if its $U$ is ${closeness}, $u_{\\text{obs}}$.`,
+            `Rank all $n+m$ values together. We take these ranks as given, and ask only which of them went to group A. Compare every value in A with every value in B. $U$ counts the pairs in which the A value is larger, with a tie counting as one half. Under $H_0$ we expect half of the $nm$ pairs. An assignment is at least as extreme if its $U$ is ${closeness}, $u_{\\text{obs}}$.`,
             region,
             String.raw`u_{\text{obs}} = ${texNumber(u)} \quad \frac{nm}{2} = ${texNumber((n * m) / 2)} \quad ${regionValue}`,
           ),
@@ -184,14 +185,16 @@ export const ranksTests = [
         summary: {
           reading: `If changes were symmetric about 0, all ways to give signs to these ranks would be equally likely, and ${share(r.pValue)} of them give a $W^+$ ${closenessValue}.`,
           assumptions: block(
-            "Each pair gives one difference $D_i = B_i-A_i$. The differences are independent, and each has a distribution symmetric about 0: that is $H_0$. The distribution can otherwise have any shape. Differences of 0 are dropped, which leaves $m$. We take their sizes $|D_i|$ as given, and ask only about their signs.",
-            undefined,
-            `m = ${m}`,
+            "Each pair gives one difference $D_i = B_i-A_i$. The differences are independent draws from one distribution.",
+          ),
+          nullHypothesis: block(
+            "This distribution is symmetric about 0: a difference of a given size is as likely to be positive as negative. Its shape can otherwise be anything.",
+            String.raw`H_0\colon D \text{ and } -D \text{ have the same distribution}`,
           ),
           extreme: block(
-            `Rank the differences by size, ignoring the sign. $W^+$ is the sum of the ranks of the positive ones. Under $H_0$ we expect half of the total rank sum $m(m+1)/2$. A set of signs is at least as extreme if its $W^+$ is ${closeness}, $w_{\\text{obs}}$.`,
+            `Differences of 0 are dropped, which leaves $m$. We take the sizes $|D_i|$ as given, and ask only about the signs. Rank the differences by size, ignoring the sign. $W^+$ is the sum of the ranks of the positive ones. Under $H_0$ we expect half of the total rank sum $m(m+1)/2$. A set of signs is at least as extreme if its $W^+$ is ${closeness}, $w_{\\text{obs}}$.`,
             region,
-            String.raw`w_{\text{obs}} = ${texNumber(w)} \quad \frac{m(m+1)}{4} = ${texNumber((m * (m + 1)) / 4)} \quad ${regionValue}`,
+            String.raw`m = ${m} \quad w_{\text{obs}} = ${texNumber(w)} \quad \frac{m(m+1)}{4} = ${texNumber((m * (m + 1)) / 4)} \quad ${regionValue}`,
           ),
           calculation: [
             block(
@@ -288,14 +291,16 @@ export const ranksTests = [
         summary: {
           reading: `If increases and decreases were equally likely, ${share(r.pValue)} of samples with ${m} nonzero changes would have a number of increases ${closenessValue}.`,
           assumptions: block(
-            "Each pair gives one difference $D_i = B_i-A_i$, and the pairs are independent. A difference that is not 0 is equally likely to be positive or negative: that is $H_0$. Nothing is assumed about the sizes. We take the number $m$ of nonzero differences as given.",
-            undefined,
-            `m = ${m}`,
+            "Each pair gives one difference $D_i = B_i-A_i$. The differences are independent draws from one distribution, which can have any shape.",
+          ),
+          nullHypothesis: block(
+            "A difference that is not 0 is equally likely to be positive or negative. Nothing is said about the sizes.",
+            String.raw`H_0\colon P(D>0 \mid D \ne 0) = \frac{1}{2}`,
           ),
           extreme: block(
-            `$K$ is the number of positive differences. Under $H_0$ we expect half of the $m$. A result is at least as extreme if its $K$ is ${closeness}, $k_{\\text{obs}}$.`,
+            `We take the number $m$ of nonzero differences as given. $K$ is the number of positive ones. Under $H_0$ we expect half of the $m$. A result is at least as extreme if its $K$ is ${closeness}, $k_{\\text{obs}}$.`,
             region,
-            String.raw`k_{\text{obs}} = ${k} \quad ${regionValue}`,
+            String.raw`m = ${m} \quad k_{\text{obs}} = ${k} \quad ${regionValue}`,
           ),
           calculation: fairCoinSteps(regionValue, m, k, pts[k].p, r.pValue, {
             trial: "Each nonzero difference is positive with probability $1/2$ under $H_0$",
@@ -382,9 +387,13 @@ export const ranksTests = [
         summary: {
           reading: `If all groups came from the same distribution, ${share(r.pValue)} of samples of these sizes would give an $H$ at least as large as ours, according to the $\\chi^2$ approximation.`,
           assumptions: block(
-            "There are $k$ groups with $n_1,\\ldots,n_k$ observations, $N$ in all. All are independent draws from the same distribution, which can have any shape: that is $H_0$. The groups must not be too small, because the calculation is an approximation.",
+            "There are $k$ groups with $n_1,\\ldots,n_k$ observations, $N$ in all. Group $j$ has distribution $F_j$, which can have any shape. All observations are independent. The groups must not be too small, because the calculation is an approximation.",
             undefined,
             String.raw`k = ${k} \quad N = ${N}`,
+          ),
+          nullHypothesis: block(
+            "All the distributions are the same.",
+            String.raw`H_0\colon F_1 = \ldots = F_k`,
           ),
           extreme: block(
             "Rank all $N$ values together. $\\bar{R}_j$ is the mean rank of group $j$, and $S_R^2$ is the sample variance of all the ranks. $H$ measures how far the group mean ranks are from the overall mean rank $(N+1)/2$. If some groups tend to have larger values than others, $H$ tends to be large, so only large values count as extreme.",
@@ -518,12 +527,13 @@ export const ranksTests = [
         summary: {
           reading: `If both groups came from the same distribution, all ways to divide these values into the groups would be equally likely, and ${share(r.pValue)} of them give a difference in means ${closenessValue}.`,
           assumptions: block(
-            "The $n$ values in group A and the $m$ values in group B, $N = n+m$ in all, are independent draws from the same distribution: that is $H_0$. The distribution can have any shape. We take the $N$ values as given, and ask only which of them went to group A.",
+            "The $n$ values in group A are draws from a distribution $F$, and the $m$ values in group B from a distribution $G$, $N = n+m$ in all. All are independent. $F$ and $G$ can have any shape.",
             undefined,
             String.raw`n = ${n} \quad m = ${m} \quad N = ${N}`,
           ),
+          nullHypothesis: block("The two distributions are the same.", String.raw`H_0\colon F = G`),
           extreme: block(
-            `$T$ is the difference between the group means. A division is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
+            `We take the $N$ values as given, and ask only which of them went to group A. $T$ is the difference between the group means. A division is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
             String.raw`T = \bar{X}-\bar{Y} \quad ${region}`,
             String.raw`t_{\text{obs}} = ${texShort(obs)} \quad ${regionValue}`,
           ),

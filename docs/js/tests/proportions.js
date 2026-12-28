@@ -16,7 +16,8 @@ function coins(v) {
     check(x1 <= n1 && x2 <= n2, "Heads cannot exceed tosses.");
     return { p1: x1 / n1, p2: x2 / n2, p: (x1 + x2) / (n1 + n2), ...v };
 }
-const twoCoinAssumptions = (n1, n2) => block("Coin A is tossed $n_1$ times and coin B $n_2$ times. The tosses are independent, and both coins have the same chance of heads: that is $H_0$. We also need $n_1$ and $n_2$ to be large, because the calculation is an approximation.", undefined, String.raw `n_1 = ${n1} \quad n_2 = ${n2}`);
+const twoCoinAssumptions = (n1, n2) => block("Coin A is tossed $n_1$ times and coin B $n_2$ times. The tosses are independent. Coin A has chance of heads $\\theta_1$ and coin B has $\\theta_2$. Both $n_1$ and $n_2$ must be large, because the calculation is an approximation.", undefined, String.raw `n_1 = ${n1} \quad n_2 = ${n2}`);
+const twoCoinNull = block("Both coins have the same chance of heads. Nothing is said about its value.", String.raw `H_0\colon \theta_1 = \theta_2`);
 /** The exact probability that both large-sample tests approximate. */
 const twoCoinSum = (region, convention = "") => block(`The probability we want is a sum. Take every pair of counts $(k_1,k_2)$ that is extreme, and add up the probabilities of those pairs. Each is a product of two binomial probabilities, where $\\theta$ is the common chance of heads.${convention}`, String.raw `P_{\theta}(${region}) = \sum_{(k_1,k_2)\colon ${region}} P_{\theta}(K_1=k_1)\,P_{\theta}(K_2=k_2) \\ P_{\theta}(K_j=k) = \binom{n_j}{k}\,\theta^k(1-\theta)^{n_j-k}`);
 export const proportionsTests = [
@@ -75,7 +76,8 @@ export const proportionsTests = [
                 ...r,
                 summary: {
                     reading: `If the chance of heads were $${p0}$, ${n} tosses would give ${outcome} ${share(r.pValue)} of the time.`,
-                    assumptions: block("The coin is tossed $n$ times. The tosses are independent, and each has the same chance of heads, $\\theta_0$: that is $H_0$.", undefined, String.raw `n = ${n} \quad \theta_0 = ${p0}`),
+                    assumptions: block("The coin is tossed $n$ times. The tosses are independent, and each has the same chance of heads, $\\theta$.", undefined, `n = ${n}`),
+                    nullHypothesis: block("The chance of heads is a particular value, $\\theta_0$.", String.raw `H_0\colon \theta = \theta_0`, String.raw `\theta_0 = ${p0}`),
                     extreme: block(`We observed $x$ heads. Let $P_0(k)$ be the probability under $H_0$ of getting $k$ heads. ${rule}`, region, String.raw `x = ${x} \quad ${counts}`),
                     calculation: [
                         block("$P_0(k)$ is the probability of one particular sequence with $k$ heads, times the number of such sequences.", String.raw `P_0(k) = \binom{n}{k}\,\theta_0^k(1-\theta_0)^{n-k}`, String.raw `P_0(${x}) = \binom{${n}}{${x}} \times ${heads} \times ${tailsPower} \approx ${texShort(pts[x].p)}`, {
@@ -131,6 +133,7 @@ export const proportionsTests = [
                 summary: {
                     reading: `If both coins had the same chance of heads, ${share(r.pValue)} of experiments of this size would give a $z$ ${closeness}, according to the normal approximation.`,
                     assumptions: twoCoinAssumptions(n1, n2),
+                    nullHypothesis: twoCoinNull,
                     extreme: block(`$Z$ is the difference between the two proportions of heads, in units of its standard error. The standard error is estimated from $\\tilde{\\theta}$, the proportion of heads in all tosses together. A result is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`, String.raw `Z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} \quad ${region}`, String.raw `\hat{\theta}_1 = ${texShort(p1)} \quad \hat{\theta}_2 = ${texShort(p2)} \quad \tilde{\theta} = ${texShort(p)} \quad z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         twoCoinSum(region, " If all tosses give the same side, $Z$ is $0/0$; the two proportions are then equal, so we count it as 0."),
@@ -202,8 +205,9 @@ export const proportionsTests = [
                 ...r,
                 summary: {
                     reading: `If both coins had the same chance of heads, and ${m} of the ${N} tosses came up heads, those heads would ${outcome} ${share(r.pValue)} of the time.`,
-                    assumptions: block("Coin A is tossed $n_1$ times and coin B $n_2$ times, $N = n_1+n_2$ in all. The tosses are independent, and both coins have the same chance of heads: that is $H_0$. We take the total number of heads $m$ as given, and ask only how the heads were split between the coins.", undefined, String.raw `n_1 = ${n1} \quad n_2 = ${n2} \quad N = ${N} \quad m = ${m}`),
-                    extreme: block(`Coin A got $x_1$ of the $m$ heads. Let $P_0(k)$ be the probability under $H_0$ that it gets $k$ of them. ${rule}`, region, String.raw `x_1 = ${x1} \quad ${counts}`),
+                    assumptions: block("Coin A is tossed $n_1$ times and coin B $n_2$ times, $N = n_1+n_2$ in all. The tosses are independent. Coin A has chance of heads $\\theta_1$ and coin B has $\\theta_2$.", undefined, String.raw `n_1 = ${n1} \quad n_2 = ${n2} \quad N = ${N}`),
+                    nullHypothesis: twoCoinNull,
+                    extreme: block(`Let $m$ be the total number of heads. We take $m$ as given, and ask only how the heads were split between the coins. Coin A got $x_1$ of them. Let $P_0(k)$ be the probability under $H_0$ that it gets $k$ of them. ${rule}`, region, String.raw `m = ${m} \quad x_1 = ${x1} \quad ${counts}`),
                     calculation: [
                         block("Under $H_0$, any $m$ of the $N$ tosses are equally likely to be the heads. So $P_0(k)$ is the share of these choices with $k$ heads from coin A and $m-k$ from coin B.", String.raw `P_0(k) = \frac{\binom{n_1}{k}\binom{n_2}{m-k}}{\binom{N}{m}}`, String.raw `P_0(${x1}) = \frac{\binom{${n1}}{${x1}}\binom{${n2}}{${x2}}}{\binom{${N}}{${m}}} \approx ${texShort(pts[x1 - lo].p)}`, {
                             title: "Show the counting",
@@ -261,6 +265,7 @@ export const proportionsTests = [
                 summary: {
                     reading: `If both coins had the same chance of heads, ${share(r.pValue)} of experiments of this size would give a $G^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
                     assumptions: twoCoinAssumptions(n1, n2),
+                    nullHypothesis: twoCoinNull,
                     extreme: block("The likelihood $L(\\theta_1,\\theta_2)$ is the probability of the observed counts $x_1$ and $x_2$ if the chances of heads are $\\theta_1$ and $\\theta_2$. It is largest at the two observed proportions, $\\hat{\\theta}_1$ and $\\hat{\\theta}_2$. If both coins must share one chance, it is largest at $\\tilde{\\theta}$, the proportion of heads in all tosses together. $\\Lambda$ compares these two maxima: it is the factor by which the data become less probable when we insist on one common chance. A small $\\Lambda$ means a large $G^2$, and a result is at least as extreme if its $G^2$ is at least as large as ours. It does not matter which coin gave more heads.", String.raw `L(\theta_1,\theta_2) = P_{\theta_1}(K_1=x_1)\,P_{\theta_2}(K_2=x_2) \\ \Lambda = \frac{L(\tilde{\theta},\tilde{\theta})}{L(\hat{\theta}_1,\hat{\theta}_2)} \quad G^2 = -2\log\Lambda \quad G^2 \ge g^2_{\text{obs}}`, String.raw `\hat{\theta}_1 = ${texShort(p1)} \quad \hat{\theta}_2 = ${texShort(p2)} \quad \tilde{\theta} = ${texShort(p)} \quad \Lambda \approx ${texShort(Math.exp(l0 - l1))} \quad g^2_{\text{obs}} = ${texShort(r.statistic)}`),
                     calculation: [
                         twoCoinSum(String.raw `G^2 \ge g^2_{\text{obs}}`),
@@ -322,8 +327,9 @@ export const proportionsTests = [
                 ...r,
                 summary: {
                     reading: `If changes in either direction were equally likely, ${share(r.pValue)} of samples with ${m} changing pairs would have a number with A positive ${closenessValue}.`,
-                    assumptions: block("The pairs are independent, but the two outcomes within a pair may be related. $H_0$ says that A and B are positive equally often. Since pairs that agree add equally to both, this means that “A positive, B negative” and “A negative, B positive” are equally likely. We take the number $m = b+c$ of pairs that disagree as given.", undefined, `b = ${v.b} \\quad c = ${v.c} \\quad m = ${m}`),
-                    extreme: block(`$K$ is the number of disagreeing pairs with A positive, observed as $b$. Under $H_0$ we expect half of the $m$ pairs. A result is at least as extreme if its $K$ is ${closeness}.`, region, regionValue),
+                    assumptions: block("The pairs are independent draws from one population. The two outcomes within a pair may be related. $\\pi_{10}$ is the probability that a pair is “A positive, B negative”, and $\\pi_{01}$ that it is “A negative, B positive”."),
+                    nullHypothesis: block("A and B are positive equally often. Pairs that agree add equally to both, so this is the same as saying that the two kinds of disagreement are equally likely.", String.raw `H_0\colon \pi_{10} = \pi_{01}`),
+                    extreme: block(`Only pairs that disagree say anything about $H_0$. We observed $b$ with A positive and $c$ with B positive, and we take their total $m = b+c$ as given. $K$ is the number of them with A positive, observed as $b$. Under $H_0$ we expect half of the $m$ pairs. A result is at least as extreme if its $K$ is ${closeness}.`, region, String.raw `b = ${v.b} \quad c = ${v.c} \quad m = ${m} \quad ${regionValue}`),
                     calculation: fairCoinSteps(regionValue, m, v.b, pts[v.b].p, r.pValue, {
                         trial: "Given that a pair disagrees, each direction has probability $1/2$ under $H_0$",
                         success: "with A positive",
@@ -387,7 +393,8 @@ export const proportionsTests = [
                 ...r,
                 summary: {
                     reading: `If the two variables were independent, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
-                    assumptions: block("$N$ independent units are each counted in one cell of a table with $r$ rows and $c$ columns. The row and the column of a unit are independent: that is $H_0$. The row probabilities $\\alpha_i$ and the column probabilities $\\beta_j$ can be anything. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `r = ${nr} \quad c = ${nc} \quad N = ${N}`),
+                    assumptions: block("$N$ independent units are each counted in one cell of a table with $r$ rows and $c$ columns. A unit falls in row $i$ and column $j$ with probability $\\pi_{ij}$. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `r = ${nr} \quad c = ${nc} \quad N = ${N}`),
+                    nullHypothesis: block("The row and the column of a unit are independent: each $\\pi_{ij}$ is the product of a row probability $\\alpha_i$ and a column probability $\\beta_j$. Nothing is said about the values of $\\alpha_i$ and $\\beta_j$.", String.raw `H_0\colon \pi_{ij} = \alpha_i\beta_j \text{ for all } i,j`),
                     extreme: block("$E_{ij}$ is the count we expect in a cell if the variables are independent, estimated from the row totals $R_i$ and the column totals $C_j$. $X^2$ adds up the squared differences between the observed counts $O_{ij}$ and these, each relative to $E_{ij}$. Any kind of dependence tends to make $X^2$ large, so only large values count as extreme.", String.raw `E_{ij} = \frac{R_iC_j}{N} \quad X^2 = \sum_{i,j} \frac{(O_{ij}-E_{ij})^2}{E_{ij}} \quad X^2 \ge x^2_{\text{obs}}`, String.raw `x^2_{\text{obs}} = ${observed}`),
                     calculation: [
                         block("The probability we want is a sum over all tables with total $N$ that are extreme. Each table has a multinomial probability: the number of ways to place the units in the cells, times the probability of one such placement. ($X^2$ cannot be computed for a table with an empty row or column, but for large $N$ such tables have negligible probability.)", String.raw `P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme tables}} \frac{N!}{\prod_{i,j} O_{ij}!} \prod_{i,j} (\alpha_i\beta_j)^{O_{ij}}`),
@@ -447,7 +454,8 @@ export const proportionsTests = [
                 ...r,
                 summary: {
                     reading: `If the stated probabilities were right, ${share(r.pValue)} of samples of this size would give an $X^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
-                    assumptions: block("$N$ independent observations each fall into one of $k$ categories. The probabilities of the categories are $\\pi_1^0,\\ldots,\\pi_k^0$, fixed before seeing the data: that is $H_0$. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `N = ${N} \quad k = ${O.length}`),
+                    assumptions: block("$N$ independent observations each fall into one of $k$ categories, into category $i$ with probability $\\pi_i$. The expected counts must not be too small, because the calculation is an approximation.", undefined, String.raw `N = ${N} \quad k = ${O.length}`),
+                    nullHypothesis: block("The probabilities are particular values $\\pi_1^0,\\ldots,\\pi_k^0$, chosen before seeing the data.", String.raw `H_0\colon \pi_i = \pi_i^0 \text{ for all } i`, String.raw `(\pi_1^0,\ldots,\pi_k^0) = (${P.map(texShort).join(", ")})`),
                     extreme: block("$E_i$ is the expected count of category $i$ under $H_0$. $X^2$ adds up the squared differences between the observed counts $O_i$ and these, each relative to $E_i$. Any departure from the stated probabilities tends to make $X^2$ large, so only large values count as extreme.", String.raw `E_i = N\pi_i^0 \quad X^2 = \sum_i \frac{(O_i-E_i)^2}{E_i} \quad X^2 \ge x^2_{\text{obs}}`, String.raw `x^2_{\text{obs}} = ${observed}`),
                     calculation: [
                         block("The probability we want is a sum over all sets of counts with total $N$ that are extreme. Each has a multinomial probability: the number of ways to place the observations in the categories, times the probability of one such placement.", String.raw `P_0(X^2 \ge x^2_{\text{obs}}) = \sum_{\text{extreme counts}} \frac{N!}{\prod_i O_i!} \prod_i (\pi_i^0)^{O_i}`),

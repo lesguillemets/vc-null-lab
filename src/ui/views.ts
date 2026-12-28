@@ -234,6 +234,8 @@ function summaryView(summary: TestSummary, pValue: number): string {
     <p class="reading"><strong>${proseMath(`$${texPValue(pValue)}$`)}.</strong> ${proseMath(summary.reading)}</p>
     <h3>What we assume</h3>
     ${summaryBlock(summary.assumptions)}
+    <h3>Null hypothesis</h3>
+    ${summaryBlock(summary.nullHypothesis)}
     <h3>What counts as “extreme”</h3>
     ${summaryBlock(summary.extreme, "equation extreme")}
     <h3>What we are calculating</h3>

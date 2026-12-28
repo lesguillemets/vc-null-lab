@@ -43,7 +43,8 @@ export const meansTests = [
                 ...r,
                 summary: {
                     reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $z$ ${closeness}.`,
-                    assumptions: block("The $n$ observations are independent draws from one normal distribution. Its mean is $\\mu_0$: that is $H_0$. Its standard deviation $\\sigma$ is known in advance, not estimated from this sample.", undefined, String.raw `n = ${v.n} \quad \mu_0 = ${mu} \quad \sigma = ${texNumber(v.sigma)}`),
+                    assumptions: block("The $n$ observations are independent draws from one normal distribution with mean $\\mu$. Its standard deviation $\\sigma$ is known in advance, not estimated from this sample.", undefined, String.raw `n = ${v.n} \quad \sigma = ${texNumber(v.sigma)}`),
+                    nullHypothesis: block("The mean is a particular value, $\\mu_0$.", String.raw `H_0\colon \mu = \mu_0`, String.raw `\mu_0 = ${mu}`),
                     extreme: block(`$Z$ is the distance of the sample mean from $\\mu_0$, in units of its standard deviation $\\sigma/\\sqrt{n}$. A sample is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`, String.raw `Z = \frac{\bar{X}-\mu_0}{\sigma/\sqrt{n}} \quad ${region}`, String.raw `z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that a new sample drawn under $H_0$ is extreme. The draws are independent, so the density of a whole sample is the product of the normal densities $f_0$ of its values. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_n)\,dx_1 \ldots dx_n`),
@@ -95,7 +96,8 @@ export const meansTests = [
                 ...r,
                 summary: {
                     reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $t$ ${closeness}.`,
-                    assumptions: block("The $n$ observations are independent draws from one normal distribution. Its mean is $\\mu_0$: that is $H_0$. Its standard deviation $\\sigma$ can be anything.", undefined, String.raw `n = ${n} \quad \mu_0 = ${mu}`),
+                    assumptions: block("The $n$ observations are independent draws from one normal distribution. Its mean $\\mu$ and its standard deviation $\\sigma$ are both unknown.", undefined, `n = ${n}`),
+                    nullHypothesis: block("The mean is a particular value, $\\mu_0$. Nothing is said about $\\sigma$.", String.raw `H_0\colon \mu = \mu_0`, String.raw `\mu_0 = ${mu}`),
                     extreme: block(`$T$ is the distance of the sample mean from $\\mu_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\bar{X}-\mu_0}{S/\sqrt{n}} \quad ${region}`, String.raw `t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that a new sample drawn under $H_0$ is extreme. The draws are independent, so the density of a whole sample is the product of the normal densities $f_0$ of its values. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_n)\,dx_1 \ldots dx_n`),
@@ -151,7 +153,8 @@ export const meansTests = [
                 ...r,
                 summary: {
                     reading: `If the true mean change were $${delta}$, ${share(r.pValue)} of samples of this many pairs would give a $t$ ${closeness}.`,
-                    assumptions: block("Each pair gives one difference $D_i = B_i-A_i$. The $n$ differences are independent draws from one normal distribution. Its mean is $\\delta_0$: that is $H_0$. Its standard deviation $\\sigma_D$ can be anything. The two values within a pair may be related.", undefined, String.raw `n = ${n} \quad \delta_0 = ${delta}`),
+                    assumptions: block("Each pair gives one difference $D_i = B_i-A_i$. The $n$ differences are independent draws from one normal distribution with unknown mean $\\mu_D$ and standard deviation $\\sigma_D$. The two values within a pair may be related.", undefined, `n = ${n}`),
+                    nullHypothesis: block("The mean difference is a particular value, $\\delta_0$. Nothing is said about $\\sigma_D$.", String.raw `H_0\colon \mu_D = \delta_0`, String.raw `\delta_0 = ${delta}`),
                     extreme: block(`$T$ is the distance of the mean difference from $\\delta_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\bar{D}-\delta_0}{S_D/\sqrt{n}} \quad ${region}`, String.raw `\bar{d} = ${texShort(m)} \quad s_D = ${texShort(s)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("Once the differences are formed, this is the one-sample $t$-test. The p-value is the probability that new differences drawn under $H_0$ are extreme: the product of their normal densities $f_0$, integrated over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} f_0(d_1) \ldots f_0(d_n)\,dd_1 \ldots dd_n`),
@@ -200,7 +203,8 @@ export const meansTests = [
                 ...r,
                 summary: {
                     reading: `If the two true means were equal, ${share(r.pValue)} of samples of these sizes would give a $t$ ${closeness}, according to Welch’s approximation.`,
-                    assumptions: block("The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions. The two means are equal: that is $H_0$. The standard deviations $\\sigma_1$ and $\\sigma_2$ can be anything and need not be equal.", undefined, String.raw `n_1 = ${n} \quad n_2 = ${m}`),
+                    assumptions: block("The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions, with means $\\mu_1$ and $\\mu_2$. The standard deviations $\\sigma_1$ and $\\sigma_2$ are unknown and need not be equal.", undefined, String.raw `n_1 = ${n} \quad n_2 = ${m}`),
+                    nullHypothesis: block("The two means are equal. Nothing is said about $\\sigma_1$ and $\\sigma_2$.", String.raw `H_0\colon \mu_1 = \mu_2`),
                     extreme: block(`$T$ is the difference between the sample means, in units of its estimated standard error. Each sample contributes its own variance. A result is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\bar{X}-\bar{Y}}{\sqrt{\frac{S_1^2}{n_1}+\frac{S_2^2}{n_2}}} \quad ${region}`, String.raw `\bar{x}-\bar{y} = ${texShort(mean(x) - mean(y))} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("The probability we want is that new samples drawn under $H_0$ are extreme: the product of the normal densities $f_1$ of sample A and $f_2$ of sample B, integrated over all extreme pairs of samples.", String.raw `P_0(${region}) = \int \ldots \int_{${region}} f_1(x_1) \ldots f_1(x_{n_1})\,f_2(y_1) \ldots f_2(y_{n_2})\,dx_1 \ldots dy_{n_2}`),
@@ -258,7 +262,8 @@ export const meansTests = [
                 ...r,
                 summary: {
                     reading: `If the two true means were equal, ${share(r.pValue)} of samples of these sizes would give a $t$ ${closeness}.`,
-                    assumptions: block("The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions with the same standard deviation $\\sigma$, which can be anything. The two means are also equal: that is $H_0$.", undefined, String.raw `n_1 = ${n} \quad n_2 = ${m}`),
+                    assumptions: block("The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions, with means $\\mu_1$ and $\\mu_2$. Both distributions have the same standard deviation $\\sigma$, which is unknown.", undefined, String.raw `n_1 = ${n} \quad n_2 = ${m}`),
+                    nullHypothesis: block("The two means are equal. Nothing is said about their common value or about $\\sigma$.", String.raw `H_0\colon \mu_1 = \mu_2`),
                     extreme: block(`$T$ is the difference between the sample means, in units of its estimated standard error. $S_p$ estimates the common $\\sigma$ from the spread within both samples. A result is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\bar{X}-\bar{Y}}{S_p\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}} \quad S_p^2 = \frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2} \quad ${region}`, String.raw `\bar{x}-\bar{y} = ${texShort(mean(x) - mean(y))} \quad s_p = ${texShort(Math.sqrt(sp))} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("Under $H_0$ all $n_1+n_2$ values come from the same normal density $f_0$. The p-value is the probability that new samples are extreme: the product of these densities, integrated over all extreme pairs of samples.", String.raw `p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_{n_1})\,f_0(y_1) \ldots f_0(y_{n_2})\,dx_1 \ldots dy_{n_2}`),
@@ -328,7 +333,8 @@ export const meansTests = [
                 },
                 summary: {
                     reading: `If the true standard deviation were $${texNumber(v.sigma)}$, ${share(pValue)} of samples of this size would give a $Q$ ${closeness}.`,
-                    assumptions: block("The $n$ observations are independent draws from one normal distribution. Its standard deviation is $\\sigma_0$: that is $H_0$. Its mean $\\mu$ can be anything. Normality matters here even for large samples.", undefined, String.raw `n = ${n} \quad \sigma_0 = ${texNumber(v.sigma)}`),
+                    assumptions: block("The $n$ observations are independent draws from one normal distribution. Its mean $\\mu$ and its standard deviation $\\sigma$ are both unknown. Normality matters here even for large samples.", undefined, `n = ${n}`),
+                    nullHypothesis: block("The standard deviation is a particular value, $\\sigma_0$. Nothing is said about $\\mu$.", String.raw `H_0\colon \sigma = \sigma_0`, String.raw `\sigma_0 = ${texNumber(v.sigma)}`),
                     extreme: block(`$Q$ is the sum of squared deviations from the sample mean, in units of $\\sigma_0^2$. ${rule}`, String.raw `Q = \frac{\sum_i (X_i-\bar{X})^2}{\sigma_0^2} = \frac{(n-1)S^2}{\sigma_0^2} \quad ${region}`, String.raw `q_{\text{obs}} = ${texShort(q)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that a new sample drawn under $H_0$ is extreme: the product of the normal densities $f_0$ of its values, integrated over all extreme samples.", String.raw `p = \int \ldots \int_{\text{extreme}} f_0(x_1) \ldots f_0(x_n)\,dx_1 \ldots dx_n`),
@@ -382,7 +388,8 @@ export const meansTests = [
                 distribution: { ...r.distribution, tail, cuts },
                 summary: {
                     reading: `If the two true variances were equal, ${share(pValue)} of samples of these sizes would give an $F$ ${closeness}.`,
-                    assumptions: block("The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions. Their variances are equal: that is $H_0$. The two means and the common variance can be anything. Normality matters here even for large samples.", undefined, String.raw `n_1 = ${a + 1} \quad n_2 = ${b + 1}`),
+                    assumptions: block("The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions, with variances $\\sigma_1^2$ and $\\sigma_2^2$. The two means are unknown and need not be equal. Normality matters here even for large samples.", undefined, String.raw `n_1 = ${a + 1} \quad n_2 = ${b + 1}`),
+                    nullHypothesis: block("The two variances are equal. Nothing is said about their common value or about the means.", String.raw `H_0\colon \sigma_1^2 = \sigma_2^2`),
                     extreme: block(`$F$ is the ratio of the two sample variances. ${rule}`, String.raw `F = \frac{S_1^2}{S_2^2} \quad ${region}`, String.raw `f_{\text{obs}} = \frac{${texShort(s1)}}{${texShort(s2)}} \approx ${texShort(q)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that new samples drawn under $H_0$ are extreme: the product of the normal densities $f_1$ of sample A and $f_2$ of sample B, integrated over all extreme pairs of samples.", String.raw `p = \int \ldots \int_{\text{extreme}} f_1(x_1) \ldots f_1(x_{n_1})\,f_2(y_1) \ldots f_2(y_{n_2})\,dx_1 \ldots dy_{n_2}`),
@@ -430,7 +437,8 @@ export const meansTests = [
                 ...r,
                 summary: {
                     reading: `If all true group means were equal, ${share(r.pValue)} of samples of these sizes would give an $F$ at least as large as ours.`,
-                    assumptions: block("There are $k$ groups with $n_1,\\ldots,n_k$ independent observations, $N$ in all. Each group is normal, and all groups have the same standard deviation $\\sigma$, which can be anything. All group means are equal: that is $H_0$.", undefined, String.raw `k = ${k} \quad N = ${N}`),
+                    assumptions: block("There are $k$ groups with $n_1,\\ldots,n_k$ independent observations, $N$ in all. Group $i$ is normal with mean $\\mu_i$. All groups have the same standard deviation $\\sigma$, which is unknown.", undefined, String.raw `k = ${k} \quad N = ${N}`),
+                    nullHypothesis: block("All group means are equal. Nothing is said about their common value or about $\\sigma$.", String.raw `H_0\colon \mu_1 = \ldots = \mu_k`),
                     extreme: block("$F$ compares the variation between the group means with the variation inside the groups. If the true means differ in any way, $F$ tends to be large, so only large values count as extreme.", String.raw `F = \frac{\sum_i n_i(\bar{Y}_i-\bar{Y})^2/(k-1)}{\sum_{i,j} (Y_{ij}-\bar{Y}_i)^2/(N-k)} \quad F \ge f_{\text{obs}}`, String.raw `f_{\text{obs}} = \frac{${texShort(B)}/${d1}}{${texShort(W)}/${d2}} \approx ${observed}`),
                     calculation: [
                         block("Under $H_0$ all $N$ values come from the same normal density $f_0$. The p-value is the probability that new samples are extreme: the product of these densities, integrated over all extreme samples.", String.raw `p = \int \ldots \int_{F \ge f_{\text{obs}}} f_0(y_1) \ldots f_0(y_N)\,dy_1 \ldots dy_N`),

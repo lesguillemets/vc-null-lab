@@ -52,9 +52,9 @@ test("every authored formula converts to balanced MathML", () => {
       const result = definition.calculate(defaultInputs(definition), tail);
       formulas.push(...result.steps.map((step) => step.formula));
       {
-        const { reading, assumptions, extreme, calculation } = result.summary;
+        const { reading, assumptions, nullHypothesis, extreme, calculation } = result.summary;
         prose.push(reading);
-        const blocks = [assumptions, extreme, ...calculation];
+        const blocks = [assumptions, nullHypothesis, extreme, ...calculation];
         blocks.push(...blocks.flatMap((block) => block.detail?.blocks ?? []));
         for (const { text, formula, value } of blocks) {
           prose.push(text);

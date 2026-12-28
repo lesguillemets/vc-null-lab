@@ -115,8 +115,8 @@ test("the general formulas do not depend on the data, only the evaluations do", 
   ]) {
     for (const tail of TAILS) {
       const blocks = [{}, inputs].map((data) => {
-        const { assumptions, extreme, calculation } = run(id, data, tail).summary;
-        return [assumptions, extreme, ...calculation];
+        const { assumptions, nullHypothesis, extreme, calculation } = run(id, data, tail).summary;
+        return [assumptions, nullHypothesis, extreme, ...calculation];
       });
       const symbolic = ({ text, formula, detail }) => [
         text,
@@ -214,4 +214,12 @@ test("Kruskal–Wallis: the rank-variance form equals the tie-corrected statisti
       return s + g.length * (meanRank - centre) ** 2;
     }, 0) / variance;
   assert.ok(Math.abs(run("kruskal", {}, "greater").statistic - h) < 1e-10);
+});
+
+test("assumptions and the null hypothesis are stated separately", () => {
+  for (const definition of tests) {
+    const { assumptions, nullHypothesis } = run(definition.id, {}, "two").summary;
+    assert.doesNotMatch(`${assumptions.text} ${assumptions.formula}`, /H_0/, definition.id);
+    assert.match(nullHypothesis.formula, /^H_0\\colon /, definition.id);
+  }
 });

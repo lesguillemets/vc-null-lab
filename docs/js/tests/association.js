@@ -44,7 +44,8 @@ export const associationTests = [
                 ...r,
                 summary: {
                     reading: `If the true correlation were 0, ${share(r.pValue)} of samples of this many pairs would give a $t$ ${closeness}.`,
-                    assumptions: block("The $n$ pairs $(X_i,Y_i)$ are independent draws from a bivariate normal distribution. Its correlation $\\rho$ is 0: that is $H_0$. For this distribution, correlation 0 means that $X$ and $Y$ are independent. The means and variances can be anything.", undefined, `n = ${n}`),
+                    assumptions: block("The $n$ pairs $(X_i,Y_i)$ are independent draws from a bivariate normal distribution with correlation $\\rho$. Its means and variances are unknown.", undefined, `n = ${n}`),
+                    nullHypothesis: block("The correlation is 0. For a bivariate normal distribution, this is the same as saying that $X$ and $Y$ are independent.", String.raw `H_0\colon \rho = 0`),
                     extreme: block(`$T$ is an increasing function of the sample correlation $r$, so a larger $|T|$ is the same as a larger $|r|$. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = r\sqrt{\frac{n-2}{1-r^2}} \quad ${region}`, String.raw `r = ${texShort(rho)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that a new sample drawn under $H_0$ is extreme. Under $H_0$ all the values are independent, so the density of a whole sample is the product of the normal densities $f_X$ and $f_Y$. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} \prod_i f_X(x_i)\,f_Y(y_i)\,dx_1 \ldots dy_n`),
@@ -113,8 +114,9 @@ export const associationTests = [
                 ...r,
                 summary: {
                     reading: `If $X$ and $Y$ were independent, all ways to pair up these ranks would be equally likely, and ${share(r.pValue)} of them give an $r_s$ ${closenessValue}.`,
-                    assumptions: block("The $n$ pairs are independent draws from one distribution, in which $X$ and $Y$ are independent: that is $H_0$. The distribution can have any shape. We take the ranks of the $X$ values and of the $Y$ values as given, and ask only how they were paired.", undefined, `n = ${n}`),
-                    extreme: block(`$r_s$ is the correlation between the ranks of $X$ and the ranks of $Y$. A pairing is at least as extreme if its $r_s$ is ${closeness}, $r_{\\text{obs}}$.`, region, String.raw `r_{\text{obs}} = ${texShort(obs)} \quad ${regionValue}`),
+                    assumptions: block("The $n$ pairs $(X_i,Y_i)$ are independent draws from one distribution, which can have any shape.", undefined, `n = ${n}`),
+                    nullHypothesis: block("Within a pair, $X$ and $Y$ are independent.", String.raw `H_0\colon X \perp Y`),
+                    extreme: block(`We take the ranks of the $X$ values and of the $Y$ values as given, and ask only how they were paired. $r_s$ is the correlation between the ranks of $X$ and the ranks of $Y$. A pairing is at least as extreme if its $r_s$ is ${closeness}, $r_{\\text{obs}}$.`, region, String.raw `r_{\text{obs}} = ${texShort(obs)} \quad ${regionValue}`),
                     calculation: [
                         block("Under $H_0$ the $Y$ values carry no information about which $X$ they belong to. So each of the $n!$ orders of the $Y$ ranks against the fixed $X$ ranks is equally likely.", String.raw `P_0(\text{one order}) = \frac{1}{n!}`, `${n}! = ${count}`),
                         countingStep("The p-value is the share of orders that are extreme. We go through all of them, compute $r_s$ for each, and count.", "orders", "n!", Math.round(r.pValue * count), count),
@@ -177,7 +179,8 @@ export const associationTests = [
                 ...r,
                 summary: {
                     reading: `If the true slope were $${slope}$, ${share(r.pValue)} of samples with these $X$ values would give a $t$ ${closeness}.`,
-                    assumptions: block("The $X_i$ are taken as given. Each $Y_i$ is a point on a straight line plus an independent normal error with mean 0 and standard deviation $\\sigma$. The slope of the line is $\\beta_0$: that is $H_0$. The intercept $\\alpha$ and $\\sigma$ can be anything.", String.raw `Y_i = \alpha+\beta_0X_i+\epsilon_i \quad \epsilon_i \sim N(0,\sigma^2)`, String.raw `n = ${n} \quad \beta_0 = ${slope}`),
+                    assumptions: block("The $X_i$ are taken as given. Each $Y_i$ is a point on a straight line plus an independent normal error with mean 0 and standard deviation $\\sigma$. The intercept $\\alpha$, the slope $\\beta$ and $\\sigma$ are unknown.", String.raw `Y_i = \alpha+\beta X_i+\epsilon_i \quad \epsilon_i \sim N(0,\sigma^2)`, `n = ${n}`),
+                    nullHypothesis: block("The slope is a particular value, $\\beta_0$. Nothing is said about $\\alpha$ and $\\sigma$.", String.raw `H_0\colon \beta = \beta_0`, String.raw `\beta_0 = ${slope}`),
                     extreme: block(`$T$ is the distance of the fitted slope $\\hat{\\beta}$ from $\\beta_0$, in units of its estimated standard error. $S^2$ is the sum of squared residuals divided by $n-2$, and $S_{xx}$ is the sum of squared deviations of the $X_i$ from their mean. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`, String.raw `T = \frac{\hat{\beta}-\beta_0}{S/\sqrt{S_{xx}}} \quad ${region}`, String.raw `\hat{\beta} = ${texShort(b)} \quad \frac{s}{\sqrt{S_{xx}}} = ${texShort(se)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         block("The p-value is the probability that new $Y$ values drawn under $H_0$, at the same $X_i$, are extreme. Their density is the product of the normal densities $f_i$, centred at $\\alpha+\\beta_0X_i$. We integrate it over all extreme samples.", String.raw `p = \int \ldots \int_{${region}} f_1(y_1) \ldots f_n(y_n)\,dy_1 \ldots dy_n`),

@@ -72,9 +72,14 @@ export const meansTests = [
         summary: {
           reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $z$ ${closeness}.`,
           assumptions: block(
-            "The $n$ observations are independent draws from one normal distribution. Its mean is $\\mu_0$: that is $H_0$. Its standard deviation $\\sigma$ is known in advance, not estimated from this sample.",
+            "The $n$ observations are independent draws from one normal distribution with mean $\\mu$. Its standard deviation $\\sigma$ is known in advance, not estimated from this sample.",
             undefined,
-            String.raw`n = ${v.n} \quad \mu_0 = ${mu} \quad \sigma = ${texNumber(v.sigma)}`,
+            String.raw`n = ${v.n} \quad \sigma = ${texNumber(v.sigma)}`,
+          ),
+          nullHypothesis: block(
+            "The mean is a particular value, $\\mu_0$.",
+            String.raw`H_0\colon \mu = \mu_0`,
+            String.raw`\mu_0 = ${mu}`,
           ),
           extreme: block(
             `$Z$ is the distance of the sample mean from $\\mu_0$, in units of its standard deviation $\\sigma/\\sqrt{n}$. A sample is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`,
@@ -166,9 +171,14 @@ export const meansTests = [
         summary: {
           reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $t$ ${closeness}.`,
           assumptions: block(
-            "The $n$ observations are independent draws from one normal distribution. Its mean is $\\mu_0$: that is $H_0$. Its standard deviation $\\sigma$ can be anything.",
+            "The $n$ observations are independent draws from one normal distribution. Its mean $\\mu$ and its standard deviation $\\sigma$ are both unknown.",
             undefined,
-            String.raw`n = ${n} \quad \mu_0 = ${mu}`,
+            `n = ${n}`,
+          ),
+          nullHypothesis: block(
+            "The mean is a particular value, $\\mu_0$. Nothing is said about $\\sigma$.",
+            String.raw`H_0\colon \mu = \mu_0`,
+            String.raw`\mu_0 = ${mu}`,
           ),
           extreme: block(
             `$T$ is the distance of the sample mean from $\\mu_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
@@ -268,9 +278,14 @@ export const meansTests = [
         summary: {
           reading: `If the true mean change were $${delta}$, ${share(r.pValue)} of samples of this many pairs would give a $t$ ${closeness}.`,
           assumptions: block(
-            "Each pair gives one difference $D_i = B_i-A_i$. The $n$ differences are independent draws from one normal distribution. Its mean is $\\delta_0$: that is $H_0$. Its standard deviation $\\sigma_D$ can be anything. The two values within a pair may be related.",
+            "Each pair gives one difference $D_i = B_i-A_i$. The $n$ differences are independent draws from one normal distribution with unknown mean $\\mu_D$ and standard deviation $\\sigma_D$. The two values within a pair may be related.",
             undefined,
-            String.raw`n = ${n} \quad \delta_0 = ${delta}`,
+            `n = ${n}`,
+          ),
+          nullHypothesis: block(
+            "The mean difference is a particular value, $\\delta_0$. Nothing is said about $\\sigma_D$.",
+            String.raw`H_0\colon \mu_D = \delta_0`,
+            String.raw`\delta_0 = ${delta}`,
           ),
           extreme: block(
             `$T$ is the distance of the mean difference from $\\delta_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
@@ -362,9 +377,13 @@ export const meansTests = [
         summary: {
           reading: `If the two true means were equal, ${share(r.pValue)} of samples of these sizes would give a $t$ ${closeness}, according to Welch’s approximation.`,
           assumptions: block(
-            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions. The two means are equal: that is $H_0$. The standard deviations $\\sigma_1$ and $\\sigma_2$ can be anything and need not be equal.",
+            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions, with means $\\mu_1$ and $\\mu_2$. The standard deviations $\\sigma_1$ and $\\sigma_2$ are unknown and need not be equal.",
             undefined,
             String.raw`n_1 = ${n} \quad n_2 = ${m}`,
+          ),
+          nullHypothesis: block(
+            "The two means are equal. Nothing is said about $\\sigma_1$ and $\\sigma_2$.",
+            String.raw`H_0\colon \mu_1 = \mu_2`,
           ),
           extreme: block(
             `$T$ is the difference between the sample means, in units of its estimated standard error. Each sample contributes its own variance. A result is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
@@ -469,9 +488,13 @@ export const meansTests = [
         summary: {
           reading: `If the two true means were equal, ${share(r.pValue)} of samples of these sizes would give a $t$ ${closeness}.`,
           assumptions: block(
-            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions with the same standard deviation $\\sigma$, which can be anything. The two means are also equal: that is $H_0$.",
+            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions, with means $\\mu_1$ and $\\mu_2$. Both distributions have the same standard deviation $\\sigma$, which is unknown.",
             undefined,
             String.raw`n_1 = ${n} \quad n_2 = ${m}`,
+          ),
+          nullHypothesis: block(
+            "The two means are equal. Nothing is said about their common value or about $\\sigma$.",
+            String.raw`H_0\colon \mu_1 = \mu_2`,
           ),
           extreme: block(
             `$T$ is the difference between the sample means, in units of its estimated standard error. $S_p$ estimates the common $\\sigma$ from the spread within both samples. A result is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
@@ -587,9 +610,14 @@ export const meansTests = [
         summary: {
           reading: `If the true standard deviation were $${texNumber(v.sigma)}$, ${share(pValue)} of samples of this size would give a $Q$ ${closeness}.`,
           assumptions: block(
-            "The $n$ observations are independent draws from one normal distribution. Its standard deviation is $\\sigma_0$: that is $H_0$. Its mean $\\mu$ can be anything. Normality matters here even for large samples.",
+            "The $n$ observations are independent draws from one normal distribution. Its mean $\\mu$ and its standard deviation $\\sigma$ are both unknown. Normality matters here even for large samples.",
             undefined,
-            String.raw`n = ${n} \quad \sigma_0 = ${texNumber(v.sigma)}`,
+            `n = ${n}`,
+          ),
+          nullHypothesis: block(
+            "The standard deviation is a particular value, $\\sigma_0$. Nothing is said about $\\mu$.",
+            String.raw`H_0\colon \sigma = \sigma_0`,
+            String.raw`\sigma_0 = ${texNumber(v.sigma)}`,
           ),
           extreme: block(
             `$Q$ is the sum of squared deviations from the sample mean, in units of $\\sigma_0^2$. ${rule}`,
@@ -690,9 +718,13 @@ export const meansTests = [
         summary: {
           reading: `If the two true variances were equal, ${share(pValue)} of samples of these sizes would give an $F$ ${closeness}.`,
           assumptions: block(
-            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions. Their variances are equal: that is $H_0$. The two means and the common variance can be anything. Normality matters here even for large samples.",
+            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions, with variances $\\sigma_1^2$ and $\\sigma_2^2$. The two means are unknown and need not be equal. Normality matters here even for large samples.",
             undefined,
             String.raw`n_1 = ${a + 1} \quad n_2 = ${b + 1}`,
+          ),
+          nullHypothesis: block(
+            "The two variances are equal. Nothing is said about their common value or about the means.",
+            String.raw`H_0\colon \sigma_1^2 = \sigma_2^2`,
           ),
           extreme: block(
             `$F$ is the ratio of the two sample variances. ${rule}`,
@@ -776,9 +808,13 @@ export const meansTests = [
         summary: {
           reading: `If all true group means were equal, ${share(r.pValue)} of samples of these sizes would give an $F$ at least as large as ours.`,
           assumptions: block(
-            "There are $k$ groups with $n_1,\\ldots,n_k$ independent observations, $N$ in all. Each group is normal, and all groups have the same standard deviation $\\sigma$, which can be anything. All group means are equal: that is $H_0$.",
+            "There are $k$ groups with $n_1,\\ldots,n_k$ independent observations, $N$ in all. Group $i$ is normal with mean $\\mu_i$. All groups have the same standard deviation $\\sigma$, which is unknown.",
             undefined,
             String.raw`k = ${k} \quad N = ${N}`,
+          ),
+          nullHypothesis: block(
+            "All group means are equal. Nothing is said about their common value or about $\\sigma$.",
+            String.raw`H_0\colon \mu_1 = \ldots = \mu_k`,
           ),
           extreme: block(
             "$F$ compares the variation between the group means with the variation inside the groups. If the true means differ in any way, $F$ tends to be large, so only large values count as extreme.",

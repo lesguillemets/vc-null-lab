@@ -66,7 +66,10 @@ export interface SummaryBlock {
 export interface TestSummary {
   /** One sentence reading the p-value as a probability. */
   readonly reading: string;
+  /** The model the test relies on whether or not the null hypothesis holds. */
   readonly assumptions: SummaryBlock;
+  /** The claim supposed true only to calculate the p-value. */
+  readonly nullHypothesis: SummaryBlock;
   /** Which outcomes count as at least as extreme as the observed one. */
   readonly extreme: SummaryBlock;
   /** What is being calculated, one step at a time. */
