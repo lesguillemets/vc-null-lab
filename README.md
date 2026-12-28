@@ -90,6 +90,8 @@ Commit both the TypeScript source and rebuilt `docs/js/` whenever you change the
 
 ## Version
 
+0.4.0 — every test page now shows, below the interactive example, a compact card of the test in symbols and a short summary of the assumptions, the null hypothesis, what counts as extreme and what is being calculated; the detailed walkthrough is collapsed below. The overview is rebuilt around what a p-value is and sorts the tests by kind of calculation. Formulas are rendered as MathML. Some p-values are corrected: equal decimal differences now tie in the signed-rank test, constant data are rejected rather than given extreme p-values, and the permutation test no longer depends on the units or origin of the data. The header discloses the use of AI, and an educational disclaimer is added. No change to runtime dependencies.
+
 0.3.0 — expanded **From data to p-value** walkthroughs across all 23 tests. These explain the statistical argument leading to each calculation, display the symbolic expressions and current numerical substitutions, and use tail-specific probability statements. No change to the statistical algorithms or runtime dependencies.
 
 0.2.0 — TypeScript and architecture migration of the 0.1.0 snapshot.
