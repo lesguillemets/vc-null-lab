@@ -41,7 +41,8 @@ export function textField<K extends string>(
   return { key, label, value, help, type: "textarea" };
 }
 
-/** Explanations and inputs; no DOM dependencies. Formula strings contain trusted authored HTML. */
+/** Explanations and inputs; no DOM dependencies. Formulas use the TeX subset of ui/math.ts;
+ * the hypotheses are prose with `$…$` formulas; other prose is trusted HTML. */
 export interface TestMetadata {
   readonly id: string;
   readonly group: TestGroup;

@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { defaultInputs } from "../docs/js/core/inputs.js";
+import { tests } from "../docs/js/tests/index.js";
+import { displayMath, inlineMath, proseMath } from "../docs/js/ui/math.js";
+
+test("fractions, roots, scripts and accents become MathML structure", () => {
+  assert.equal(
+    inlineMath(String.raw`\frac{a}{2}`),
+    "<math><mfrac><mrow><mi>a</mi></mrow><mrow><mn>2</mn></mrow></mfrac></math>",
+  );
+  assert.match(inlineMath(String.raw`\sqrt{n}`), /<msqrt><mrow><mi>n<\/mi><\/mrow><\/msqrt>/);
+  assert.match(inlineMath("s_1^2"), /<msubsup><mi>s<\/mi><mn>1<\/mn><mn>2<\/mn><\/msubsup>/);
+  assert.match(inlineMath(String.raw`\hat{p}_1`), /<msub><mover>/);
+  assert.match(inlineMath(String.raw`\sum_{i=1}^n X_i`), /<munderover><mo>∑<\/mo>/);
+  assert.match(inlineMath("a<b"), /<mo>&lt;<\/mo>/);
+});
+
+test("line breaks, wrap points and inline prose", () => {
+  const html = displayMath(String.raw`a \quad b \\ c`);
+  assert.equal(html.match(/class="math-line"/g).length, 2);
+  assert.equal(html.match(/<math /g).length, 3);
+  assert.equal(proseMath("if $a$ then"), "if <math><mi>a</mi></math> then");
+});
+
+test("malformed formulas are rejected", () => {
+  for (const tex of [
+    String.raw`\unknown`,
+    String.raw`\frac{a}`,
+    "{a",
+    "a}",
+    "a_1_2",
+    "a₁",
+    String.raw`\left(a`,
+    String.raw`a\right)`,
+    "x_",
+  ]) {
+    assert.throws(() => inlineMath(tex), /in formula/, tex);
+  }
+});
+
+test("every authored formula converts to balanced MathML", () => {
+  for (const definition of tests) {
+    const formulas = [
+      definition.statisticFormula,
+      definition.distributionFormula,
+      definition.pValueFormula,
+    ];
+    for (const tail of definition.tails ? ["two", "greater", "less"] : ["greater"]) {
+      const result = definition.calculate(defaultInputs(definition), tail);
+      formulas.push(...result.steps.map((step) => step.formula));
+    }
+    const rendered = [
+      ...formulas.map(displayMath),
+      proseMath(definition.nullHypothesis),
+      proseMath(definition.alternative),
+    ];
+    for (const html of rendered) {
+      const open = [];
+      for (const [, slash, tag] of html.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) {
+        if (slash) assert.equal(open.pop(), tag, html);
+        else open.push(tag);
+      }
+      assert.equal(open.length, 0, html);
+      assert.doesNotMatch(html, /[\\$]/, `${definition.id}: unconverted TeX`);
+    }
+  }
+});
