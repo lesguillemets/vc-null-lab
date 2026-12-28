@@ -207,6 +207,15 @@ class Parser {
         return { html: mo("∫"), kind: "op" };
       case "frac":
         return { html: `<mfrac>${this.argument()}${this.argument()}</mfrac>`, kind: "ord" };
+      case "binom":
+        return {
+          html: row(
+            fence("(", true) +
+              `<mfrac linethickness="0">${this.argument()}${this.argument()}</mfrac>` +
+              fence(")", true),
+          ),
+          kind: "close",
+        };
       case "sqrt":
         return { html: `<msqrt>${this.argument()}</msqrt>`, kind: "ord" };
       case "xrightarrow":

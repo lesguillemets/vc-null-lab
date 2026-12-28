@@ -9,6 +9,7 @@ test("fractions, roots, scripts and accents become MathML structure", () => {
     inlineMath(String.raw`\frac{a}{2}`),
     "<math><mfrac><mrow><mi>a</mi></mrow><mrow><mn>2</mn></mrow></mfrac></math>",
   );
+  assert.match(inlineMath(String.raw`\binom{n}{k}`), /<mfrac linethickness="0">/);
   assert.match(inlineMath(String.raw`\sqrt{n}`), /<msqrt><mrow><mi>n<\/mi><\/mrow><\/msqrt>/);
   assert.match(inlineMath("s_1^2"), /<msubsup><mi>s<\/mi><mn>1<\/mn><mn>2<\/mn><\/msubsup>/);
   assert.match(inlineMath(String.raw`\hat{p}_1`), /<msub><mover>/);

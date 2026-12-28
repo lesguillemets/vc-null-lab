@@ -38,10 +38,10 @@ export function tailConditions(points) {
 }
 /** The selected counts as one TeX condition, such as `k \le 5 \text{ or } k \ge 15`. */
 export const extremeCounts = (points) => tailConditions(points).join(String.raw ` \text{ or } `) || String.raw `\text{every } k`;
-/** `C(n,k) = …`, rounded once the count is too long to read. */
+/** `\binom{n}{k} = …`, rounded once the count is too long to read. */
 export function texChoose(n, k) {
     const count = Math.exp(logChoose(n, k));
-    return `C(${n},${k}) ${count < 1e9 ? `= ${Math.round(count)}` : String.raw `\approx ${texNumber(count)}`}`;
+    return String.raw `\binom{${n}}{${k}} ${count < 1e9 ? `= ${Math.round(count)}` : String.raw `\approx ${texNumber(count)}`}`;
 }
 /** A number as the base of a power. */
 export function texBase(x) {

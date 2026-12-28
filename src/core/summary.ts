@@ -46,10 +46,10 @@ export function tailConditions(points: readonly SelectedMass[]): string[] {
 export const extremeCounts = (points: readonly SelectedMass[]): string =>
   tailConditions(points).join(String.raw` \text{ or } `) || String.raw`\text{every } k`;
 
-/** `C(n,k) = …`, rounded once the count is too long to read. */
+/** `\binom{n}{k} = …`, rounded once the count is too long to read. */
 export function texChoose(n: number, k: number): string {
   const count = Math.exp(logChoose(n, k));
-  return `C(${n},${k}) ${
+  return String.raw`\binom{${n}}{${k}} ${
     count < 1e9 ? `= ${Math.round(count)}` : String.raw`\approx ${texNumber(count)}`
   }`;
 }

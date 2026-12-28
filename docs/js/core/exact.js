@@ -36,18 +36,20 @@ export function signedRankDistribution(ranks) {
         .sort((a, b) => a.x - b.x);
 }
 export function selectDiscreteTail(points, observed, tail, centre, ordering = "distance") {
-    const obs = points.find((point) => Math.abs(point.x - observed) < 1e-8);
+    // Relative to the support, so that data in very small or large units behave alike.
+    const tolerance = 1e-9 * Math.max(...points.map((point) => Math.abs(point.x)));
+    const obs = points.find((point) => Math.abs(point.x - observed) <= tolerance);
     const isTail = (point) => {
         if (tail === "less")
-            return point.x <= observed + 1e-8;
+            return point.x <= observed + tolerance;
         if (tail === "greater")
-            return point.x >= observed - 1e-8;
+            return point.x >= observed - tolerance;
         if (ordering === "probability") {
             if (!obs)
                 throw new Error("Observed statistic is missing from the discrete reference distribution.");
             return point.p <= obs.p * (1 + 1e-9);
         }
-        return Math.abs(point.x - centre) >= Math.abs(observed - centre) - 1e-8;
+        return Math.abs(point.x - centre) >= Math.abs(observed - centre) - tolerance;
     };
     const selected = points.map((point) => ({ ...point, tail: isTail(point) }));
     return {

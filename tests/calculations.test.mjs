@@ -132,3 +132,18 @@ test("regression accepts small-scale outcomes with real residual variation", () 
   const tiny = calculate("regression", { x, y: "1e-13, 3e-13, 2e-13, 5e-13, 4e-13" });
   close(tiny.pValue, unit.pValue, 1e-9);
 });
+
+test("the permutation p-value does not depend on the units or origin of the data", () => {
+  const definition = getTest("permutation");
+  const a = [4, 6, 7, 8, 10];
+  const b = [2, 4, 4, 5, 7];
+  const p = (transform, tail) =>
+    definition.calculate({ a: a.map(transform).join(","), b: b.map(transform).join(",") }, tail)
+      .pValue;
+  for (const tail of ["two", "greater", "less"]) {
+    const expected = p((x) => x, tail);
+    for (const transform of [(x) => `${x}e-9`, (x) => `${x}e6`, (x) => 1000000 + x / 1000]) {
+      assert.ok(Math.abs(p(transform, tail) - expected) < 1e-12, `${tail}`);
+    }
+  }
+});

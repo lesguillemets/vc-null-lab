@@ -33,10 +33,10 @@ const twoCoinAssumptions = (n1: number, n2: number) =>
     String.raw`n_1 = ${n1} \quad n_2 = ${n2}`,
   );
 /** The exact probability that both large-sample tests approximate. */
-const twoCoinSum = (region: string) =>
+const twoCoinSum = (region: string, convention = "") =>
   block(
-    "The probability we want is a sum. Take every pair of counts $(k_1,k_2)$ that is extreme, and add up the probabilities of those pairs. Each is a product of two binomial probabilities, where $\\theta$ is the common chance of heads.",
-    String.raw`P_0(${region}) = \sum_{(k_1,k_2)\colon ${region}} P_{\theta}(K_1=k_1)\,P_{\theta}(K_2=k_2) \\ P_{\theta}(K_j=k) = C(n_j,k)\,\theta^k(1-\theta)^{n_j-k}`,
+    `The probability we want is a sum. Take every pair of counts $(k_1,k_2)$ that is extreme, and add up the probabilities of those pairs. Each is a product of two binomial probabilities, where $\\theta$ is the common chance of heads.${convention}`,
+    String.raw`P_{\theta}(${region}) = \sum_{(k_1,k_2)\colon ${region}} P_{\theta}(K_1=k_1)\,P_{\theta}(K_2=k_2) \\ P_{\theta}(K_j=k) = \binom{n_j}{k}\,\theta^k(1-\theta)^{n_j-k}`,
   );
 export const proportionsTests = [
   defineTest({
@@ -64,8 +64,8 @@ export const proportionsTests = [
     alternative: String.raw`$H_1\colon \theta \ne \theta_0$ (or $\theta > \theta_0$ / $\theta < \theta_0$).`,
     statisticFormula: String.raw`K = \sum_i X_i \quad \hat{\theta} = \frac{K}{n}`,
     derivation:
-      "Under H₀ the distribution is fully specified. Every possible sequence with k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ; there are n choose k such sequences.",
-    distributionFormula: String.raw`P_0(K = k) = C(n,k)\,\theta_0^k(1-\theta_0)^{n-k}`,
+      "Under H₀ the distribution is fully specified. Every possible sequence with k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ; there are $\\binom{n}{k}$ such sequences.",
+    distributionFormula: String.raw`P_0(K = k) = \binom{n}{k}\,\theta_0^k(1-\theta_0)^{n-k}`,
     pValueFormula: String.raw`p_{\text{two}} = \sum_{k\colon P_0(K=k) \le P_0(K=x)} P_0(K = k)`,
     note: "The two-sided definition here orders outcomes by their null probability (as in R’s binom.test). The doubled smaller tail is another convention and can yield a different p-value. The one-sided versions sum counts at or beyond x. Exact discrete p-values can be conservative.",
     compute(v, tail) {
@@ -122,8 +122,8 @@ export const proportionsTests = [
           calculation: [
             block(
               "$P_0(k)$ is the probability of one particular sequence with $k$ heads, times the number of such sequences.",
-              String.raw`P_0(k) = C(n,k)\,\theta_0^k(1-\theta_0)^{n-k}`,
-              String.raw`P_0(${x}) = C(${n},${x}) \times ${heads} \times ${tailsPower} \approx ${texShort(pts[x].p)}`,
+              String.raw`P_0(k) = \binom{n}{k}\,\theta_0^k(1-\theta_0)^{n-k}`,
+              String.raw`P_0(${x}) = \binom{${n}}{${x}} \times ${heads} \times ${tailsPower} \approx ${texShort(pts[x].p)}`,
               {
                 title: "Show the counting",
                 blocks: [
@@ -134,7 +134,7 @@ export const proportionsTests = [
                   ),
                   block(
                     "A sequence is fixed by which $k$ of the $n$ tosses are heads, so the number of sequences is",
-                    "C(n,k)",
+                    String.raw`\binom{n}{k}`,
                     texChoose(n, x),
                   ),
                   block(
@@ -165,9 +165,9 @@ export const proportionsTests = [
           ),
           step(
             "Assign a null probability to every possible count",
-            "A given sequence containing k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ. There are C(n,k) such sequences. Adding their probabilities gives the probability mass of the count, including the observed count; we need the entire mass function to ask which outcomes are at least as extreme.",
-            String.raw`m_0(k) = C(n,k)\,\theta_0^k(1-\theta_0)^{n-k} \quad k = 0,\ldots,n`,
-            `P₀(K = ${v.x}) = C(${v.n},${v.x}) × ${f(v.p0)}^${v.x} × ${f(1 - v.p0)}^${v.n - v.x} = ${f(pts[v.x].p)}`,
+            "A given sequence containing k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ. There are $\\binom{n}{k}$ such sequences. Adding their probabilities gives the probability mass of the count, including the observed count; we need the entire mass function to ask which outcomes are at least as extreme.",
+            String.raw`m_0(k) = \binom{n}{k}\,\theta_0^k(1-\theta_0)^{n-k} \quad k = 0,\ldots,n`,
+            String.raw`$P_0(K=${x}) = \binom{${n}}{${x}} \times ${heads} \times ${tailsPower} \approx ${texNumber(pts[x].p)}$`,
           ),
           discreteTailStep(r, { variable: "K", point: "k", ordering: "probability" }),
         ],
@@ -192,9 +192,9 @@ export const proportionsTests = [
     ],
     nullHypothesis: String.raw`$H_0\colon \theta_1 = \theta_2 = \theta \text{ (unknown)}$`,
     alternative: String.raw`$H_1\colon \theta_1 \ne \theta_2$ (or a directional inequality).`,
-    statisticFormula: String.raw`\hat{\theta}_1 = \frac{k_1}{n_1} \quad \hat{\theta}_2 = \frac{k_2}{n_2} \quad \tilde{\theta} = \frac{k_1+k_2}{n_1+n_2} \\ z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}`,
+    statisticFormula: String.raw`\hat{\theta}_1 = \frac{x_1}{n_1} \quad \hat{\theta}_2 = \frac{x_2}{n_2} \quad \tilde{\theta} = \frac{x_1+x_2}{n_1+n_2} \\ z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}`,
     derivation:
-      "Under the null, the likelihood is proportional to θ<sup>k₁+k₂</sup>(1−θ)<sup>n₁+n₂−k₁−k₂</sup>. Differentiation gives the pooled MLE θ̃. Under H₀ the difference of proportions has mean zero and variance θ(1−θ)(1/n₁+1/n₂). Replacing unknown θ with its consistent null estimate and applying the CLT and Slutsky’s theorem yields an asymptotically standard-normal statistic.",
+      "Under the null, the likelihood is proportional to θ<sup>x₁+x₂</sup>(1−θ)<sup>n₁+n₂−x₁−x₂</sup>. Differentiation gives the pooled MLE θ̃. Under H₀ the difference of proportions has mean zero and variance θ(1−θ)(1/n₁+1/n₂). Replacing unknown θ with its consistent null estimate and applying the CLT and Slutsky’s theorem yields an asymptotically standard-normal statistic.",
     distributionFormula: String.raw`Z \xrightarrow{d} N(0,1) \text{ under } H_0`,
     pValueFormula: String.raw`p_{\text{two}} \approx 2[1-\Phi(|z|)]`,
     note: "This is the uncorrected score test, not an exact probability computed with θ̃ fixed. The plug-in normal approximation differs from conditioning (Fisher’s exact test). Its squared statistic is the Pearson χ² statistic for the associated 2×2 table.",
@@ -221,7 +221,10 @@ export const proportionsTests = [
             String.raw`\hat{\theta}_1 = ${texShort(p1)} \quad \hat{\theta}_2 = ${texShort(p2)} \quad \tilde{\theta} = ${texShort(p)} \quad z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
           ),
           calculation: [
-            twoCoinSum(region),
+            twoCoinSum(
+              region,
+              " If all tosses give the same side, $Z$ is $0/0$; the two proportions are then equal, so we count it as 0.",
+            ),
             block(
               "We do not know $\\theta$, but for large $n_1$ and $n_2$ we do not need it. Each proportion is an average of many independent tosses, so by the central limit theorem it is close to normal, and so is their difference. Under $H_0$ the difference is centred at 0, and dividing by its standard error makes the spread 1. The bars of the sum then follow the standard normal curve, whatever $\\theta$ is.",
               String.raw`\phi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`,
@@ -289,9 +292,9 @@ export const proportionsTests = [
     alternative: String.raw`$H_1\colon \theta_1 \ne \theta_2$ (or a directional inequality).`,
     statisticFormula: String.raw`K_1 \text{ given } K_1+K_2 = m`,
     derivation:
-      "Under H₀ the joint probability of (k, m−k) is C(n₁,k)C(n₂,m−k)θᵐ(1−θ)ᴺ⁻ᵐ. Dividing by the binomial probability of the total m cancels the unknown θ exactly. Every allocation of the fixed m heads across the N tosses is equally likely.",
-    distributionFormula: String.raw`P_0(K_1=k \mid M=m) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(n_1+n_2,m)}`,
-    pValueFormula: String.raw`p_{\text{two}} = \sum_{k\colon P_0(k \mid m) \le P_0(k_1 \mid m)} P_0(k \mid m)`,
+      "Under H₀ the joint probability of (k, m−k) is $\\binom{n_1}{k}\\binom{n_2}{m-k}\\theta^m(1-\\theta)^{N-m}$. Dividing by the binomial probability of the total m cancels the unknown θ exactly. Every allocation of the fixed m heads across the N tosses is equally likely.",
+    distributionFormula: String.raw`P_0(K_1=k \mid M=m) = \frac{\binom{n_1}{k}\binom{n_2}{m-k}}{\binom{n_1+n_2}{m}}`,
+    pValueFormula: String.raw`p_{\text{two}} = \sum_{k\colon P_0(k \mid m) \le P_0(x_1 \mid m)} P_0(k \mid m)`,
     note: "This implementation uses probability ordering for the two-sided test (not necessarily twice a one-sided tail). Conditioning eliminates the nuisance parameter, rather than substituting its MLE. The price is discreteness and sometimes reduced power.",
     compute(v, tail) {
       const { n1, n2, x1, x2 } = coins(v),
@@ -347,19 +350,19 @@ export const proportionsTests = [
           calculation: [
             block(
               "Under $H_0$, any $m$ of the $N$ tosses are equally likely to be the heads. So $P_0(k)$ is the share of these choices with $k$ heads from coin A and $m-k$ from coin B.",
-              String.raw`P_0(k) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(N,m)}`,
-              String.raw`P_0(${x1}) = \frac{C(${n1},${x1})\,C(${n2},${x2})}{C(${N},${m})} \approx ${texShort(pts[x1 - lo].p)}`,
+              String.raw`P_0(k) = \frac{\binom{n_1}{k}\binom{n_2}{m-k}}{\binom{N}{m}}`,
+              String.raw`P_0(${x1}) = \frac{\binom{${n1}}{${x1}}\binom{${n2}}{${x2}}}{\binom{${N}}{${m}}} \approx ${texShort(pts[x1 - lo].p)}`,
               {
                 title: "Show the counting",
                 blocks: [
                   block(
                     "Every arrangement of $m$ heads and $N-m$ tails has the same probability, because both coins have the same chance of heads. So we only need to count arrangements. In all there are",
-                    "C(N,m)",
+                    String.raw`\binom{N}{m}`,
                     texChoose(N, m),
                   ),
                   block(
                     "For $k$ heads from coin A, choose which $k$ of its $n_1$ tosses are heads, and which $m-k$ of coin B’s $n_2$ tosses are. The two choices are independent, so multiply:",
-                    String.raw`C(n_1,k) \times C(n_2,m-k)`,
+                    String.raw`\binom{n_1}{k} \times \binom{n_2}{m-k}`,
                     String.raw`${texChoose(n1, x1)} \quad ${texChoose(n2, x2)}`,
                   ),
                   block("Dividing the second count by the first gives $P_0(k)$."),
@@ -377,7 +380,7 @@ export const proportionsTests = [
           step(
             "Condition on the information containing the nuisance parameter",
             "Under equality, the joint count probability contains a factor θᵐ(1−θ)ᴺ⁻ᵐ, where m is the total heads and N the total tosses. The total heads has the same parameter-dependent factor, since M∼Binomial(N,θ). Conditioning on M=m cancels that factor exactly, leaving a probability law independent of the unknown common θ.",
-            String.raw`H_0\colon \theta_1=\theta_2=\theta \quad N=n_1+n_2 \quad M=K_1+K_2 \\ P_0(K_1=k,M=m) = C(n_1,k)\,C(n_2,m-k)\,\theta^m(1-\theta)^{N-m}`,
+            String.raw`H_0\colon \theta_1=\theta_2=\theta \quad N=n_1+n_2 \quad M=K_1+K_2 \\ P_0(K_1=k,M=m) = \binom{n_1}{k}\binom{n_2}{m-k}\,\theta^m(1-\theta)^{N-m}`,
             `N = ${N}, m = ${m}, n₁ = ${n1}`,
           ),
           step(
@@ -389,8 +392,8 @@ export const proportionsTests = [
           step(
             "Derive the conditional null mass function",
             "Divide the joint count probability by P₀(M=m). The common unknown θ cancels. Equivalently, choose m success positions out of the N positions uniformly at random; the numerator counts exactly those assignments with k successes in A. This hypergeometric law gives probabilities for every feasible table, not just the observed one.",
-            String.raw`m_0(k) = P_0(K_1=k \mid M=m) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(N,m)}`,
-            `P₀(K₁ = ${x1} | M = ${m}) = C(${n1},${x1})C(${n2},${m - x1}) / C(${N},${m}) = ${f(pts[x1 - lo].p)}`,
+            String.raw`m_0(k) = P_0(K_1=k \mid M=m) = \frac{\binom{n_1}{k}\binom{n_2}{m-k}}{\binom{N}{m}}`,
+            String.raw`$P_0(K_1=${x1} \mid M=${m}) = \frac{\binom{${n1}}{${x1}}\binom{${n2}}{${x2}}}{\binom{${N}}{${m}}} \approx ${texNumber(pts[x1 - lo].p)}$`,
           ),
           discreteTailStep(r, {
             variable: "K_1",
@@ -422,7 +425,7 @@ export const proportionsTests = [
     alternative: String.raw`$H_1\colon \theta_1$ and $\theta_2$ unrestricted.`,
     statisticFormula: String.raw`\Lambda = \frac{L(\tilde{\theta},\tilde{\theta})}{L(\hat{\theta}_1,\hat{\theta}_2)} \quad G^2 = -2\log\Lambda = 2[\ell(\hat{\theta}_1,\hat{\theta}_2) - \ell(\tilde{\theta},\tilde{\theta})] \quad \ell = \log L`,
     derivation:
-      "Maximise the likelihood separately for both coins (θ̂ⱼ=kⱼ/nⱼ), then under equality (θ̃=(k₁+k₂)/(n₁+n₂)). The log-likelihood (omitting constants that cancel) is ℓ = log L = Σⱼ[kⱼ log θⱼ + (nⱼ−kⱼ) log(1−θⱼ)]. Wilks’ theorem gives a χ² null reference with degrees of freedom equal to the dimension difference, 2−1=1.",
+      "Maximise the likelihood separately for both coins (θ̂ⱼ=xⱼ/nⱼ), then under equality (θ̃=(x₁+x₂)/(n₁+n₂)). The log-likelihood (omitting constants that cancel) is ℓ = log L = Σⱼ[xⱼ log θⱼ + (nⱼ−xⱼ) log(1−θⱼ)]. Wilks’ theorem gives a χ² null reference with degrees of freedom equal to the dimension difference, 2−1=1.",
     distributionFormula: String.raw`G^2 \xrightarrow{d} \chi^2_1 \text{ under } H_0`,
     pValueFormula: String.raw`p \approx P(\chi^2_1 \ge G^2_{\text{obs}})`,
     note: "This is the binomial likelihood-ratio test, also called the G-test for a 2×2 table. The χ² reference is asymptotic, not the exact distribution after fixing the null MLE. Boundary cases and sparse counts may violate the approximation.",
@@ -560,9 +563,9 @@ export const proportionsTests = [
           ),
           step(
             "Calculate the probability mass of every discordance count",
-            "Given m discordant pairs there are 2ᵐ equally likely direction patterns. Exactly C(m,k) have k discordances in the selected direction (A positive, B negative). This counts the probability of each possible K under H₀ without needing to model how often pairs agree.",
-            String.raw`m_0(k) = C(m,k)\left(\frac{1}{2}\right)^m \quad k=0,\ldots,m`,
-            `P₀(K = ${v.b} | M=${m}) = C(${m},${v.b})/2^${m} = ${f(pts[v.b].p)}`,
+            "Given m discordant pairs there are 2ᵐ equally likely direction patterns. Exactly $\\binom{m}{k}$ have k discordances in the selected direction (A positive, B negative). This counts the probability of each possible K under H₀ without needing to model how often pairs agree.",
+            String.raw`m_0(k) = \binom{m}{k}\left(\frac{1}{2}\right)^m \quad k=0,\ldots,m`,
+            String.raw`$P_0(K=${v.b} \mid M=${m}) = \binom{${m}}{${v.b}}/2^{${m}} \approx ${texNumber(pts[v.b].p)}$`,
           ),
           discreteTailStep(r, {
             variable: "K",

@@ -44,10 +44,11 @@ export interface CalibrationResult<D extends NullDistribution = NullDistribution
 }
 export interface CalculationStep {
   readonly label: string;
+  /** Escaped text; `$…$` marks inline formulas. */
   readonly explanation: string;
   /** Trusted authored symbolic expression in the TeX subset of ui/math.ts. */
   readonly formula: string;
-  /** Numerical evaluation derived from the live inputs (rendered as escaped text). */
+  /** Numerical evaluation derived from the live inputs (escaped text, `$…$` marks formulas). */
   readonly value: string;
 }
 /** Trusted authored prose with `$…$` formulas, optionally followed by a displayed formula.

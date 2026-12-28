@@ -4,6 +4,7 @@ import { binomialMass, logChoose } from "../core/distributions.js";
 import { rankSumDistribution, signedRankDistribution } from "../core/exact.js";
 import { defineTest, textField } from "../core/inputs.js";
 import { check, decimalDifference, formatNumber as f, mean, parseNumberList, ranks, sum, } from "../core/statistics.js";
+import { texChoose, texNumber } from "../core/summary.js";
 import { threeGroupFields } from "./shared.js";
 export const ranksTests = [
     defineTest({
@@ -28,8 +29,8 @@ export const ranksTests = [
         nullHypothesis: String.raw `$H_0\colon F = G$`,
         alternative: "The distributions differ in the rank-ordering contrast; directional alternatives correspond to larger or smaller U.",
         statisticFormula: String.raw `R_1 = \sum \text{ranks of } X \text{ in the pooled sample} \\ U = R_1-\frac{n(n+1)}{2} = \sum_{i,j} \left[I(X_i>Y_j)+\frac{1}{2}I(X_i=Y_j)\right]`,
-        derivation: "Conditional on the pooled observations and group sizes, every selection of n of the n+m labels as group A is equally likely under H₀. Recompute U for each allocation. Dynamic programming counts the number of label assignments giving each rank sum; divide by C(n+m,n). This gives the finite-sample conditional null distribution without a variance estimate or asymptotic normal approximation.",
-        distributionFormula: String.raw `P_0(U=u \mid \text{pooled data}) = \frac{\#\{\text{allocations with } U=u\}}{C(n+m,n)}`,
+        derivation: "Conditional on the pooled observations and group sizes, every selection of n of the n+m labels as group A is equally likely under H₀. Recompute U for each allocation. Dynamic programming counts the number of label assignments giving each rank sum; divide by $\\binom{n+m}{n}$. This gives the finite-sample conditional null distribution without a variance estimate or asymptotic normal approximation.",
+        distributionFormula: String.raw `P_0(U=u \mid \text{pooled data}) = \frac{\#\{\text{allocations with } U=u\}}{\binom{n+m}{n}}`,
         pValueFormula: String.raw `p_{\text{two}} = P_0\left(\left|U-\frac{nm}{2}\right| \ge \left|U_{\text{obs}}-\frac{nm}{2}\right|\right)`,
         note: "This is not generally a test of equality of medians. Interpreting a significant result as a location shift requires additional assumptions about shape. The exact permutation two-sided definition uses distance from E₀[U]; other software may use doubled minimum tail or asymptotic tie corrections.",
         compute(v, tail) {
@@ -43,15 +44,7 @@ export const ranksTests = [
                         R.slice(n).map(f).join(", ") +
                         "]"),
                     step("Choose a contrast that detects systematically higher ranks", "The smallest possible rank sum for n observations without ties is n(n+1)/2. Subtracting it gives U, equivalently the number of pairwise wins for X plus half the ties. Under exchangeable group labels, each pair is equally likely to favour either group, giving null centre nm/2.", String.raw `U = \sum_{i \in A} R_i-\frac{n(n+1)}{2} = \sum_{i,j} \left[I(X_i>Y_j)+\frac{1}{2}I(X_i=Y_j)\right] \\ E_0[U] = \frac{nm}{2}`, `R₁ = ${f(sum(R.slice(0, n)))}; U = ${f(sum(R.slice(0, n)))}−${n}×(${n}+1)/2 = ${f(u)}; E₀[U] = ${f((n * m) / 2)}`),
-                    step("Construct the exact probability mass from all label allocations", "There are C(n+m,n) equally likely ways to choose the n group-A labels under the null. Recalculate U for each assignment (the implementation counts them by dynamic programming on rank sums). Distinct assignments can give the same U; its probability is their multiplicity divided by the total number of assignments.", String.raw `m_0(u) = \frac{\#\{A\colon |A|=n, U(A)=u\}}{C(n+m,n)}`, "C(" +
-                        (n + m) +
-                        "," +
-                        n +
-                        ") = " +
-                        f(Math.round(Math.exp(logChoose(n + m, n)))) +
-                        "; " +
-                        pts.length +
-                        " possible U values"),
+                    step("Construct the exact probability mass from all label allocations", "There are $\\binom{n+m}{n}$ equally likely ways to choose the n group-A labels under the null. Recalculate U for each assignment (the implementation counts them by dynamic programming on rank sums). Distinct assignments can give the same U; its probability is their multiplicity divided by the total number of assignments.", String.raw `m_0(u) = \frac{\#\{A\colon |A|=n, U(A)=u\}}{\binom{n+m}{n}}`, `$${texChoose(n + m, n)}$; ${pts.length} possible U values`),
                     discreteTailStep(r, {
                         variable: "U",
                         point: "u",
@@ -149,7 +142,7 @@ export const ranksTests = [
                 steps: [
                     step("Condition on the changes to which a sign can be assigned", "A zero change counts as neither positive nor negative. The null here concerns balance among nonzero changes, rather than their magnitudes. Conditioning on the number of nonzero differences removes the unknown probability of a zero difference.", String.raw `D_i = B_i-A_i \quad M = \#\{D_i \ne 0\}`, `m = ${m}`),
                     step("Derive a binomial statistic under the sign-balance null", "Given nonzero change, H₀ assigns probability 1/2 to either sign. Independent pairs therefore give m independent fair Bernoulli signs conditional on M=m. Counting positives is sufficient to represent their imbalance.", String.raw `H_0\colon P(D>0 \mid D \ne 0) = \frac{1}{2} \\ K = \sum_{D_i \ne 0} I(D_i>0) \quad K \mid M=m \sim \mathrm{Binomial}\left(m,\frac{1}{2}\right)`, `K = ${k}`),
-                    step("Assign probabilities to all hypothetical sign counts", "Each pattern of m signs has probability 2⁻ᵐ. There are C(m,k) patterns with k positives, so their combined probability gives the mass function. It has centre m/2 without assuming symmetry for the magnitudes.", String.raw `m_0(k) = \frac{C(m,k)}{2^m} \quad k=0,\ldots,m \quad E_0[K \mid M=m] = \frac{m}{2}`, `P₀(K = ${k} | M=${m}) = C(${m},${k})/2^${m} = ${f(pts[k].p)}`),
+                    step("Assign probabilities to all hypothetical sign counts", "Each pattern of m signs has probability 2⁻ᵐ. There are $\\binom{m}{k}$ patterns with k positives, so their combined probability gives the mass function. It has centre m/2 without assuming symmetry for the magnitudes.", String.raw `m_0(k) = \frac{\binom{m}{k}}{2^m} \quad k=0,\ldots,m \quad E_0[K \mid M=m] = \frac{m}{2}`, String.raw `$P_0(K=${k} \mid M=${m}) = \binom{${m}}{${k}}/2^{${m}} \approx ${texNumber(pts[k].p)}$`),
                     discreteTailStep(r, {
                         variable: "K",
                         point: "k",
@@ -232,18 +225,22 @@ export const ranksTests = [
         nullHypothesis: String.raw `$H_0\colon F = G$ (or sharp no individual treatment effect in a randomised experiment)`,
         alternative: "The mean-difference statistic tends to be extreme relative to exchangeable allocations.",
         statisticFormula: String.raw `T = \bar{X}-\bar{Y}`,
-        derivation: "Under the null, the observed data values can be held fixed while reallocating n of N observations to A. There are C(N,n) equally likely assignments. Compute a mean difference for every allocation; the observed absolute statistic is compared with the absolute differences of all allocations. The resulting conditional distribution has no unknown nuisance parameter.",
-        distributionFormula: String.raw `P_0(T=t \mid \text{pooled data}) = \frac{\#\{\text{allocations yielding } t\}}{C(N,n)}`,
-        pValueFormula: String.raw `p_{\text{two}} = \frac{\#\{\text{allocations}\colon |T| \ge |t_{\text{obs}}|\}}{C(N,n)}`,
+        derivation: "Under the null, the observed data values can be held fixed while reallocating n of N observations to A. There are $\\binom{N}{n}$ equally likely assignments. Compute a mean difference for every allocation; the observed absolute statistic is compared with the absolute differences of all allocations. The resulting conditional distribution has no unknown nuisance parameter.",
+        distributionFormula: String.raw `P_0(T=t \mid \text{pooled data}) = \frac{\#\{\text{allocations yielding } t\}}{\binom{N}{n}}`,
+        pValueFormula: String.raw `p_{\text{two}} = \frac{\#\{\text{allocations}\colon |T| \ge |t_{\text{obs}}|\}}{\binom{N}{n}}`,
         note: "Unstudentised label permutation is exactly calibrated under exchangeability, not merely equality of population means if variances or shapes differ. This demonstration fully enumerates a small sample; larger problems can use Monte Carlo permutations with an appropriate p-value correction.",
         compute(v, tail) {
-            const x = parseNumberList(v.a, 2, 10), y = parseNumberList(v.b, 2, 10), g = x.concat(y), N = g.length, n = x.length, m = y.length;
+            const x = parseNumberList(v.a, 2, 10), y = parseNumberList(v.b, 2, 10), pooled = x.concat(y), 
+            // A common shift does not change T; removing it avoids cancellation error.
+            g = pooled.map((z) => decimalDifference(z, pooled[0])), scale = Math.max(...g.map(Math.abs)), N = g.length, n = x.length, m = y.length;
             check(N <= 16, "Exact enumeration is limited to 16 total observations.");
-            let total = sum(g), obs = mean(x) - mean(y), M = new Map(), count = 0;
+            let total = sum(g), contrast = (s) => {
+                const t = Number((s / n - (total - s) / m).toPrecision(12));
+                return Math.abs(t) < 1e-12 * scale ? 0 : t;
+            }, obs = contrast(sum(g.slice(0, n))), M = new Map(), count = 0;
             function enumerate(i, k, s) {
                 if (k === n) {
-                    let t = s / n - (total - s) / m;
-                    t = Number(t.toPrecision(12));
+                    const t = contrast(s);
                     M.set(t, (M.get(t) || 0) + 1);
                     count++;
                     return;
@@ -254,13 +251,13 @@ export const ranksTests = [
                 enumerate(i + 1, k, s);
             }
             enumerate(0, 0, 0);
-            const pts = [...M].map(([x, c]) => ({ x, p: c / count })).sort((a, b) => a.x - b.x), r = exactReference(pts, Number(obs.toPrecision(12)), tail, 0, "Conditional label-permutation null", "Δ");
+            const pts = [...M].map(([x, c]) => ({ x, p: c / count })).sort((a, b) => a.x - b.x), r = exactReference(pts, obs, tail, 0, "Conditional label-permutation null", "Δ");
             return {
                 ...r,
                 steps: [
                     step("Define a contrast whose extremeness is of interest", "A difference of sample means is a useful signed measure of group separation. To obtain an exact unstudentised permutation reference, the null must justify exchangeability of the labels (identical outcome distributions, or an appropriate sharp null under complete randomisation). Equality of means alone is not sufficient.", String.raw `T = \bar{X}-\bar{Y}`, `x̄ = ${f(mean(x))}; ȳ = ${f(mean(y))}; Δ = ${f(obs)}`),
-                    step("Use the exchangeability null to define the sample space", "Hold the pooled observed values fixed. Under the null, every choice of n of the N indices to label as group A is equally likely; the remaining m observations are group B. This is the conditional set of possible experiments. It requires no fitted population distribution.", String.raw `N = n+m \quad \Omega = \{A \subset \{1,\ldots,N\}\colon |A|=n\} \quad P_0(A \mid \text{pooled}) = \frac{1}{C(N,n)}`, `C(${N},${n}) = ${count} assignments`),
-                    step("Push the uniform assignment law through the statistic", "For each allocation, recompute both group means and their difference. Allocations giving the same contrast are combined. The resulting distribution is the conditional law of T under H₀, obtained by counting rather than deriving a continuous pivot.", String.raw `T(A) = \frac{\sum_{i \in A} Z_i}{n}-\frac{\sum_{i \notin A} Z_i}{m} \\ m_0(t) = \frac{\#\{A \in \Omega\colon T(A)=t\}}{C(N,n)}`, `${pts.length} distinct values in the conditional null`),
+                    step("Use the exchangeability null to define the sample space", "Hold the pooled observed values fixed. Under the null, every choice of n of the N indices to label as group A is equally likely; the remaining m observations are group B. This is the conditional set of possible experiments. It requires no fitted population distribution.", String.raw `N = n+m \quad \Omega = \{A \subset \{1,\ldots,N\}\colon |A|=n\} \quad P_0(A \mid \text{pooled}) = \frac{1}{\binom{N}{n}}`, `$${texChoose(N, n)}$ assignments`),
+                    step("Push the uniform assignment law through the statistic", "For each allocation, recompute both group means and their difference. Allocations giving the same contrast are combined. The resulting distribution is the conditional law of T under H₀, obtained by counting rather than deriving a continuous pivot.", String.raw `T(A) = \frac{\sum_{i \in A} Z_i}{n}-\frac{\sum_{i \notin A} Z_i}{m} \\ m_0(t) = \frac{\#\{A \in \Omega\colon T(A)=t\}}{\binom{N}{n}}`, `${pts.length} distinct values in the conditional null`),
                     discreteTailStep(r, {
                         variable: "T",
                         point: "t",

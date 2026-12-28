@@ -185,7 +185,7 @@ export function testPage(test, state) {
       </section>
       <section class="section">
         <h2>Deriving the null distribution</h2>
-        <p>${test.derivation}</p>
+        <p>${proseMath(test.derivation)}</p>
         <div class="formula">${displayMath(test.distributionFormula)}</div>
       </section>
       <section class="section">
@@ -245,14 +245,14 @@ export function resultView(result) {
             .map((step) => `
           <li class="derivation-step">
             <h4>${esc(step.label)}</h4>
-            <p class="step-reason">${esc(step.explanation)}</p>
+            <p class="step-reason">${proseMath(esc(step.explanation))}</p>
             <div class="worked-equation">
               <span class="worked-label">Symbolic expression</span>
               <div class="equation">${displayMath(step.formula)}</div>
             </div>
             <div class="worked-value">
               <span class="worked-label">With these data</span>
-              <div class="numeric">${esc(step.value)}</div>
+              <div class="numeric">${proseMath(esc(step.value))}</div>
             </div>
           </li>
         `)
