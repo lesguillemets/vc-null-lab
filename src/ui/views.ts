@@ -3,7 +3,8 @@
  */
 import type { Field, StatisticalTest } from "../core/inputs.js";
 import { formatNumber as f } from "../core/statistics.js";
-import type { Tail, TestResult } from "../core/types.js";
+import { texPValue } from "../core/summary.js";
+import type { SummaryBlock, Tail, TestResult, TestSummary } from "../core/types.js";
 import { getTest, tests } from "../tests/index.js";
 import { escapeHtml as esc } from "./html.js";
 import { displayMath, proseMath } from "./math.js";
@@ -178,7 +179,12 @@ export function testPage(test: StatisticalTest, state: TestState): string {
         </div>
         <div class="result-pane" id="result" aria-live="polite"></div>
       </div>
-      <div class="calc" id="calc"></div>
+      <div class="calc" id="summary" hidden></div>
+      <details class="calc" id="calc" open>
+        <summary class="walkthrough-heading">From data to p-value, step by step</summary>
+        <p class="walkthrough-intro">Follow the argument from the null model to the sampling distribution and the probability of an outcome at least as extreme as the observed one. The symbolic derivation is shown alongside the current numerical evaluation.</p>
+        <div id="steps"></div>
+      </details>
       ${isCoinTest(test.id) ? '<div class="calc" id="coin-compare"></div>' : ""}
     </section>
     <div class="sections">
@@ -210,7 +216,27 @@ export function testPage(test: StatisticalTest, state: TestState): string {
     ${nearbyTests(test)}
   `;
 }
-export function resultView(result: TestResult): { html: string; steps: string } {
+function summaryBlock(item: SummaryBlock, className = "equation"): string {
+  return `<p>${proseMath(item.text)}</p>${
+    item.formula ? `<div class="${className}">${displayMath(item.formula)}</div>` : ""
+  }`;
+}
+function summaryView(summary: TestSummary, pValue: number): string {
+  return `
+    <p class="reading"><strong>${proseMath(`$${texPValue(pValue)}$`)}.</strong> ${proseMath(summary.reading)}</p>
+    <h3>What we assume</h3>
+    ${summaryBlock(summary.assumptions)}
+    <h3>What counts as “extreme”</h3>
+    ${summaryBlock(summary.extreme, "equation extreme")}
+    <h3>What we are calculating</h3>
+    <ol>${summary.calculation.map((item) => `<li>${summaryBlock(item)}</li>`).join("")}</ol>
+  `;
+}
+export function resultView(result: TestResult): {
+  html: string;
+  summary: string;
+  steps: string;
+} {
   const graphic = plot(result);
   const html = `
     <div class="metrics">
@@ -233,9 +259,8 @@ export function resultView(result: TestResult): { html: string; steps: string } 
   `;
   return {
     html,
+    summary: result.summary ? summaryView(result.summary, result.pValue) : "",
     steps: `
-      <h3 class="walkthrough-heading">From data to p-value</h3>
-      <p class="walkthrough-intro">Follow the argument from the null model to the sampling distribution and the probability of an outcome at least as extreme as the observed one. The symbolic derivation is shown alongside the current numerical evaluation.</p>
       <ol class="walkthrough">
         ${result.steps
           .map(

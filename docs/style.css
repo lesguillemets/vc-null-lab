@@ -419,6 +419,43 @@ main {
   font-weight: 650;
   line-height: 1.3;
 }
+.calc summary {
+  cursor: pointer;
+  color: var(--teal-dark);
+}
+.calc:not([open]) > summary {
+  margin: 0;
+}
+#summary p {
+  max-width: 76ch;
+  margin-bottom: 8px;
+}
+#summary h3 {
+  margin: 20px 0 6px;
+  font-size: 1.08rem;
+}
+#summary .reading {
+  font-size: 1.12rem;
+}
+#summary ol {
+  padding-left: 1.4rem;
+  margin: 0;
+}
+#summary li {
+  margin-bottom: 14px;
+}
+#summary li::marker {
+  color: var(--teal-dark);
+  font-weight: 650;
+}
+#summary .equation {
+  padding: 6px 15px;
+  border-left: 3px solid #8ab8a2;
+}
+#summary .extreme {
+  border-color: var(--tail);
+  color: var(--tail);
+}
 .walkthrough-intro {
   color: var(--muted);
   font-size: 0.95rem;

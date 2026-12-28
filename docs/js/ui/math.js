@@ -31,6 +31,7 @@ const OPERATORS = {
     in: "∈",
     notin: "∉",
     subset: "⊂",
+    times: "×",
     perp: "⊥",
     Rightarrow: "⇒",
     Leftrightarrow: "⇔",

@@ -50,7 +50,24 @@ export interface CalculationStep {
   /** Numerical evaluation derived from the live inputs (rendered as escaped text). */
   readonly value: string;
 }
+/** Trusted authored prose with `$…$` formulas, optionally followed by a displayed formula.
+ * Only numbers may be interpolated, never raw input text. */
+export interface SummaryBlock {
+  readonly text: string;
+  readonly formula?: string;
+}
+/** What the p-value means for the live data, before the detailed derivation. */
+export interface TestSummary {
+  /** One sentence reading the p-value as a probability. */
+  readonly reading: string;
+  readonly assumptions: SummaryBlock;
+  /** Which outcomes count as at least as extreme as the observed one. */
+  readonly extreme: SummaryBlock;
+  /** What is being calculated, one step at a time. */
+  readonly calculation: readonly SummaryBlock[];
+}
 export interface TestResult extends CalibrationResult {
+  readonly summary?: TestSummary;
   readonly steps: readonly CalculationStep[];
   readonly warning?: string | null;
 }

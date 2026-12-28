@@ -1,8 +1,9 @@
 import { chiSquareReference, exactReference, normalReference } from "../core/calibration.js";
 import { continuousTailStep, discreteTailStep, step } from "../core/derivation.js";
-import { binomialMass, hypergeometricMass } from "../core/distributions.js";
+import { binomialMass, hypergeometricMass, logChoose } from "../core/distributions.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, parseNumberList, sum } from "../core/statistics.js";
+import { block, share, tailConditions, texNumber, texShort } from "../core/summary.js";
 const coinFields = [
     numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
     numberField("x1", "Coin A · heads x₁", 20, 0, 500),
@@ -132,8 +133,38 @@ export const proportionsTests = [
                 p: hypergeometricMass(N, m, n1, i + lo),
             }));
             const r = exactReference(pts, x1, tail, (n1 * m) / N, `Hypergeometric(N=${N}, m=${m}, n₁=${n1})`, "K₁", "probability");
+            const conditions = tailConditions(r.distribution.points), ways = (n, k) => {
+                const count = Math.exp(logChoose(n, k));
+                return count < 1e9 ? String(Math.round(count)) : texNumber(count);
+            }, choices = ways(N, m), [outcome, rule] = {
+                two: [
+                    "split between the coins in a way no more likely than ours",
+                    "A split is at least as extreme if it is <strong>no more probable than ours</strong>. This ranks splits by their probability, not by how far they are from the expected share. Here that means:",
+                ],
+                greater: [
+                    `give coin A ${x1} or more of them`,
+                    "A split is at least as extreme if coin A gets as many heads as ours or more:",
+                ],
+                less: [
+                    `give coin A ${x1} or fewer of them`,
+                    "A split is at least as extreme if coin A gets as many heads as ours or fewer:",
+                ],
+            }[tail];
             return {
                 ...r,
+                summary: {
+                    reading: `If both coins had the same chance of heads, and ${m} of the ${N} tosses came up heads, those heads would ${outcome} ${share(r.pValue)} of the time.`,
+                    assumptions: block(`All ${N} tosses are independent, and both coins have the same chance of heads: that is $H_0$. We take the total of ${m} heads as given, and ask only how they were split between the coins.`),
+                    extreme: block(`Coin A got ${x1} of the ${m} heads. Write $k$ for the number it could have got. ${rule}`, conditions.length
+                        ? conditions.join(String.raw ` \quad \text{or} \quad `)
+                        : String.raw `\text{every possible } k`),
+                    calculation: [
+                        block(`Line up all ${N} tosses: ${n1} from coin A, then ${n2} from coin B. Choose which ${m} of them are the heads. If the coins are the same, no toss is more likely to be a head than any other, so every choice is equally likely. The number of choices is:`, `C(${N},${m}) ${choices.includes("times") ? String.raw `\approx` : "="} ${choices}`),
+                        block(`Now count the choices that give coin A exactly $k$ heads. Pick $k$ of its ${n1} tosses, and the other $${m}-k$ heads from coin B’s ${n2} tosses:`, String.raw `C(${n1},k) \times C(${n2},${m}-k)`),
+                        block(`Because all choices are equally likely, the probability is the matching choices divided by all choices. For our own split, $k = ${x1}$:`, String.raw `P(k) = \frac{C(${n1},k) \times C(${n2},${m}-k)}{C(${N},${m})} \quad P(${x1}) = \frac{${ways(n1, x1)} \times ${ways(n2, x2)}}{${choices}} \approx ${texShort(pts[x1 - lo].p)}`),
+                        block("The p-value adds up this probability over every extreme split, the red bars in the plot:", String.raw `p = \sum_{${conditions.length ? conditions.join(String.raw ` \text{ or } `) : String.raw `\text{all } k`}} P(k) \approx ${texShort(r.pValue)}`),
+                    ],
+                },
                 steps: [
                     step("Condition on the information containing the nuisance parameter", "Under equality, the joint count probability contains a factor pᵐ(1−p)ᴺ⁻ᵐ, where m is the total heads and N the total tosses. The total heads has the same parameter-dependent factor, since M∼Binomial(N,p). Conditioning on M=m cancels that factor exactly, leaving a probability law independent of the unknown common p.", String.raw `H_0\colon p_1=p_2=p \quad N=n_1+n_2 \quad M=K_1+K_2 \\ P_0(K_1=k,M=m) = C(n_1,k)\,C(n_2,m-k)\,p^m(1-p)^{N-m}`, `N = ${N}, m = ${m}, n₁ = ${n1}`),
                     step("Determine which tables are possible with the fixed margins", "A possible number k of heads in group A must be between zero and n₁, and the remaining m−k must be between zero and n₂. Every possible table is thereby represented by one integer k; we need not simulate or estimate any probabilities of success.", String.raw `\max(0,m-n_2) \le k \le \min(n_1,m) \quad K_2 = m-k`, `k ∈ {${lo}, …, ${hi}}`),

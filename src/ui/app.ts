@@ -22,20 +22,24 @@ function renderNavigation(): void {
 }
 function update(test: StatisticalTest): void {
   const result = element("#result");
-  const calculations = element("#calc");
+  const summary = element("#summary");
+  const calculations = element("#steps");
   const comparison = document.querySelector<HTMLElement>("#coin-compare");
   try {
     const current = state.get(test);
     const view = resultView(test.calculate(current.inputs, current.tail));
     result.innerHTML = view.html;
+    summary.innerHTML = view.summary;
     calculations.innerHTML = view.steps;
     if (comparison && isCoinTest(test.id)) comparison.innerHTML = coinComparison(test, current);
   } catch (error) {
     result.innerHTML = `<div class="error">${escapeHtml(errorMessage(error))}</div>`;
+    summary.innerHTML = "";
     calculations.innerHTML =
       '<p class="subtle">The numerical derivation will appear when the inputs are valid.</p>';
     if (comparison) comparison.innerHTML = "";
   }
+  summary.hidden = summary.innerHTML === "";
 }
 function renderTest(test: StatisticalTest): void {
   element("#main").innerHTML = testPage(test, state.get(test));
@@ -62,6 +66,8 @@ function renderTest(test: StatisticalTest): void {
     });
   }
   update(test);
+  // The walkthrough is optional detail wherever a summary already explains the p-value.
+  element<HTMLDetailsElement>("#calc").open = element("#summary").hidden;
 }
 function render(): void {
   const test = getTest(route());

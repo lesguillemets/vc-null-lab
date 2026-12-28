@@ -20,6 +20,7 @@ for (const definition of tests) {
     const page = testPage(definition, { inputs, tail: "two" });
     assert.match(page, /id="reset"/);
     assert.match(page, /id="result"/);
+    assert.match(page, /From data to p-value/);
     for (const tail of definition.tails ? TAILS : ["greater"]) {
       const result = definition.calculate(inputs, tail);
       const { html, steps } = resultView(result);
@@ -40,7 +41,6 @@ for (const definition of tests) {
       assert.match(html, /<svg/);
       assert.match(html, /p-value/);
       assert.doesNotMatch(html, /NaN|Infinity/);
-      assert.match(steps, /From data to p-value/);
     }
   });
 }

@@ -40,6 +40,7 @@ const OPERATORS: Readonly<Record<string, string>> = {
   in: "∈",
   notin: "∉",
   subset: "⊂",
+  times: "×",
   perp: "⊥",
   Rightarrow: "⇒",
   Leftrightarrow: "⇔",

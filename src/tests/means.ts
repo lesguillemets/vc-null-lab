@@ -10,6 +10,7 @@ import {
   fSurvival,
   regularisedGammaP,
   regularisedGammaQ,
+  studentDensity,
 } from "../core/distributions.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import {
@@ -21,6 +22,7 @@ import {
   sum,
   variance,
 } from "../core/statistics.js";
+import { block, share, texNumber, texShort } from "../core/summary.js";
 import { threeGroupFields, twoSampleFields } from "./shared.js";
 export const meansTests = [
   defineTest({
@@ -116,8 +118,55 @@ export const meansTests = [
       check(s > 0, "The sample variance must be positive.");
       const se = s / Math.sqrt(n),
         r = studentReference((m - v.mu) / se, n - 1, tail);
+      const mu = texNumber(v.mu),
+        cut = texShort(tail === "two" ? Math.abs(r.statistic) : r.statistic),
+        [closeness, region, area] = {
+          two: [
+            "at least as far from 0 as ours",
+            String.raw`|t| \ge ${cut}`,
+            String.raw`2\int_{${cut}}^{\infty} f(u)\,du`,
+          ],
+          greater: [
+            "at least as large as ours",
+            String.raw`t \ge ${cut}`,
+            String.raw`\int_{${cut}}^{\infty} f(u)\,du`,
+          ],
+          less: [
+            "as low as ours or lower",
+            String.raw`t \le ${cut}`,
+            String.raw`\int_{-\infty}^{${cut}} f(u)\,du`,
+          ],
+        }[tail];
       return {
         ...r,
+        summary: {
+          reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $t$ ${closeness}.`,
+          assumptions: block(
+            `The ${n} observations are independent draws from one normal distribution. Its mean is $${mu}$: that is $H_0$. Its standard deviation $\\sigma$ can be anything.`,
+          ),
+          extreme: block(
+            `We measure how far the sample mean is from $${mu}$, in units of its estimated standard error. Our sample gives $t = ${texShort(r.statistic)}$. A sample is at least as extreme if its $t$ is ${closeness}:`,
+            region,
+          ),
+          calculation: [
+            block(
+              `Imagine drawing ${n} new values from the normal distribution in $H_0$ and computing $t$ from them, over and over. Each new sample gives a different $t$:`,
+              String.raw`x_1,\ldots,x_{${n}} \quad \xrightarrow{} \quad t = \frac{\bar{x}-${v.mu < 0 ? `(${mu})` : mu}}{s/\sqrt{${n}}}`,
+            ),
+            block(
+              "The p-value is the probability that such a sample lands in the extreme region. The draws are independent, so the density of a whole sample is the product of the densities of its values, where $f_0$ is the normal curve in $H_0$. We add this up over every sample that is extreme:",
+              String.raw`p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_{${n}})\,dx_1 \ldots dx_{${n}}`,
+            ),
+            block(
+              `Only $t$ decides whether a sample is extreme, so we can first group the samples by their $t$. Adding up the density within each group leaves a single curve, the $t$ distribution with ${n} − 1 = ${n - 1} degrees of freedom. It is the curve in the plot, and it is the same whatever $\\sigma$ is:`,
+              String.raw`f(u) \approx ${texShort(studentDensity(0, n - 1))} \left(1+\frac{u^2}{${n - 1}}\right)^{-${n}/2}`,
+            ),
+            block(
+              "What is left is the red area under that curve:",
+              String.raw`p = ${area} \approx ${texShort(r.pValue)}`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Identify the two random quantities in the normal model",

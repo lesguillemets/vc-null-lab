@@ -1,8 +1,9 @@
 import { asymmetricTails, fReference, normalReference, studentReference, } from "../core/calibration.js";
 import { asymmetricTailStep, continuousTailStep, step } from "../core/derivation.js";
-import { chiSquareDensity, fSurvival, regularisedGammaP, regularisedGammaQ, } from "../core/distributions.js";
+import { chiSquareDensity, fSurvival, regularisedGammaP, regularisedGammaQ, studentDensity, } from "../core/distributions.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, decimalDifference, formatNumber as f, mean, parseNumberList, sum, variance, } from "../core/statistics.js";
+import { block, share, texNumber, texShort } from "../core/summary.js";
 import { threeGroupFields, twoSampleFields } from "./shared.js";
 export const meansTests = [
     defineTest({
@@ -76,8 +77,36 @@ export const meansTests = [
             const a = parseNumberList(v.a), n = a.length, m = mean(a), s = Math.sqrt(variance(a));
             check(s > 0, "The sample variance must be positive.");
             const se = s / Math.sqrt(n), r = studentReference((m - v.mu) / se, n - 1, tail);
+            const mu = texNumber(v.mu), cut = texShort(tail === "two" ? Math.abs(r.statistic) : r.statistic), [closeness, region, area] = {
+                two: [
+                    "at least as far from 0 as ours",
+                    String.raw `|t| \ge ${cut}`,
+                    String.raw `2\int_{${cut}}^{\infty} f(u)\,du`,
+                ],
+                greater: [
+                    "at least as large as ours",
+                    String.raw `t \ge ${cut}`,
+                    String.raw `\int_{${cut}}^{\infty} f(u)\,du`,
+                ],
+                less: [
+                    "as low as ours or lower",
+                    String.raw `t \le ${cut}`,
+                    String.raw `\int_{-\infty}^{${cut}} f(u)\,du`,
+                ],
+            }[tail];
             return {
                 ...r,
+                summary: {
+                    reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $t$ ${closeness}.`,
+                    assumptions: block(`The ${n} observations are independent draws from one normal distribution. Its mean is $${mu}$: that is $H_0$. Its standard deviation $\\sigma$ can be anything.`),
+                    extreme: block(`We measure how far the sample mean is from $${mu}$, in units of its estimated standard error. Our sample gives $t = ${texShort(r.statistic)}$. A sample is at least as extreme if its $t$ is ${closeness}:`, region),
+                    calculation: [
+                        block(`Imagine drawing ${n} new values from the normal distribution in $H_0$ and computing $t$ from them, over and over. Each new sample gives a different $t$:`, String.raw `x_1,\ldots,x_{${n}} \quad \xrightarrow{} \quad t = \frac{\bar{x}-${v.mu < 0 ? `(${mu})` : mu}}{s/\sqrt{${n}}}`),
+                        block("The p-value is the probability that such a sample lands in the extreme region. The draws are independent, so the density of a whole sample is the product of the densities of its values, where $f_0$ is the normal curve in $H_0$. We add this up over every sample that is extreme:", String.raw `p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_{${n}})\,dx_1 \ldots dx_{${n}}`),
+                        block(`Only $t$ decides whether a sample is extreme, so we can first group the samples by their $t$. Adding up the density within each group leaves a single curve, the $t$ distribution with ${n} − 1 = ${n - 1} degrees of freedom. It is the curve in the plot, and it is the same whatever $\\sigma$ is:`, String.raw `f(u) \approx ${texShort(studentDensity(0, n - 1))} \left(1+\frac{u^2}{${n - 1}}\right)^{-${n}/2}`),
+                        block("What is left is the red area under that curve:", String.raw `p = ${area} \approx ${texShort(r.pValue)}`),
+                    ],
+                },
                 steps: [
                     step("Identify the two random quantities in the normal model", "The sample mean estimates μ, but the population variance σ² is unknown even under H₀. Normality gives a crucial decomposition: the centred sample mean is independent of the residual sum of squares, whose distribution after scaling by σ² is chi-square. This independence enables us to eliminate σ rather than pretend it is known.", String.raw `\bar{X} = \frac{\sum_i X_i}{n} \quad S^2 = \frac{\sum_i (X_i-\bar{X})^2}{n-1} \\ Z = \frac{\bar{X}-\mu_0}{\sigma/\sqrt{n}} \sim N(0,1) \quad V = \frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1} \quad Z \perp V`, `n = ${n}, x̄ = ${f(m)}, s = ${f(s)}`),
                     step("Replace the unknown scale by a random scale estimate", "σ/√n is the standard deviation of the mean but is not observable. Estimate it with S/√n. Unlike the known-variance z-test, this denominator varies from one sample to another; the null distribution must account for that additional randomness.", String.raw `\hat{\mathrm{SE}}(\bar{X}) = \frac{S}{\sqrt{n}} = \frac{\sigma}{\sqrt{n}}\sqrt{\frac{V}{n-1}}`, `s/√n = ${f(s)}/√${n} = ${f(se)}`),

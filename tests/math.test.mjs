@@ -46,15 +46,20 @@ test("every authored formula converts to balanced MathML", () => {
       definition.distributionFormula,
       definition.pValueFormula,
     ];
+    const prose = [definition.nullHypothesis, definition.alternative];
     for (const tail of definition.tails ? ["two", "greater", "less"] : ["greater"]) {
       const result = definition.calculate(defaultInputs(definition), tail);
       formulas.push(...result.steps.map((step) => step.formula));
+      if (result.summary) {
+        const { reading, assumptions, extreme, calculation } = result.summary;
+        prose.push(reading);
+        for (const { text, formula } of [assumptions, extreme, ...calculation]) {
+          prose.push(text);
+          if (formula) formulas.push(formula);
+        }
+      }
     }
-    const rendered = [
-      ...formulas.map(displayMath),
-      proseMath(definition.nullHypothesis),
-      proseMath(definition.alternative),
-    ];
+    const rendered = [...formulas.map(displayMath), ...prose.map(proseMath)];
     for (const html of rendered) {
       const open = [];
       for (const [, slash, tag] of html.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) {

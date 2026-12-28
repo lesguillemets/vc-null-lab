@@ -1,9 +1,10 @@
 import { chiSquareReference, exactReference, normalReference } from "../core/calibration.js";
 import { continuousTailStep, discreteTailStep, step } from "../core/derivation.js";
-import { binomialMass, hypergeometricMass } from "../core/distributions.js";
+import { binomialMass, hypergeometricMass, logChoose } from "../core/distributions.js";
 import type { InputValues } from "../core/inputs.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import { check, formatNumber as f, parseNumberList, sum } from "../core/statistics.js";
+import { block, share, tailConditions, texNumber, texShort } from "../core/summary.js";
 
 const coinFields = [
   numberField("n1", "Coin A · tosses n₁", 30, 1, 500),
@@ -197,8 +198,58 @@ export const proportionsTests = [
         "K₁",
         "probability",
       );
+      const conditions = tailConditions(r.distribution.points),
+        ways = (n: number, k: number) => {
+          const count = Math.exp(logChoose(n, k));
+          return count < 1e9 ? String(Math.round(count)) : texNumber(count);
+        },
+        choices = ways(N, m),
+        [outcome, rule] = {
+          two: [
+            "split between the coins in a way no more likely than ours",
+            "A split is at least as extreme if it is <strong>no more probable than ours</strong>. This ranks splits by their probability, not by how far they are from the expected share. Here that means:",
+          ],
+          greater: [
+            `give coin A ${x1} or more of them`,
+            "A split is at least as extreme if coin A gets as many heads as ours or more:",
+          ],
+          less: [
+            `give coin A ${x1} or fewer of them`,
+            "A split is at least as extreme if coin A gets as many heads as ours or fewer:",
+          ],
+        }[tail];
       return {
         ...r,
+        summary: {
+          reading: `If both coins had the same chance of heads, and ${m} of the ${N} tosses came up heads, those heads would ${outcome} ${share(r.pValue)} of the time.`,
+          assumptions: block(
+            `All ${N} tosses are independent, and both coins have the same chance of heads: that is $H_0$. We take the total of ${m} heads as given, and ask only how they were split between the coins.`,
+          ),
+          extreme: block(
+            `Coin A got ${x1} of the ${m} heads. Write $k$ for the number it could have got. ${rule}`,
+            conditions.length
+              ? conditions.join(String.raw` \quad \text{or} \quad `)
+              : String.raw`\text{every possible } k`,
+          ),
+          calculation: [
+            block(
+              `Line up all ${N} tosses: ${n1} from coin A, then ${n2} from coin B. Choose which ${m} of them are the heads. If the coins are the same, no toss is more likely to be a head than any other, so every choice is equally likely. The number of choices is:`,
+              `C(${N},${m}) ${choices.includes("times") ? String.raw`\approx` : "="} ${choices}`,
+            ),
+            block(
+              `Now count the choices that give coin A exactly $k$ heads. Pick $k$ of its ${n1} tosses, and the other $${m}-k$ heads from coin B’s ${n2} tosses:`,
+              String.raw`C(${n1},k) \times C(${n2},${m}-k)`,
+            ),
+            block(
+              `Because all choices are equally likely, the probability is the matching choices divided by all choices. For our own split, $k = ${x1}$:`,
+              String.raw`P(k) = \frac{C(${n1},k) \times C(${n2},${m}-k)}{C(${N},${m})} \quad P(${x1}) = \frac{${ways(n1, x1)} \times ${ways(n2, x2)}}{${choices}} \approx ${texShort(pts[x1 - lo].p)}`,
+            ),
+            block(
+              "The p-value adds up this probability over every extreme split, the red bars in the plot:",
+              String.raw`p = \sum_{${conditions.length ? conditions.join(String.raw` \text{ or } `) : String.raw`\text{all } k`}} P(k) \approx ${texShort(r.pValue)}`,
+            ),
+          ],
+        },
         steps: [
           step(
             "Condition on the information containing the nuisance parameter",
