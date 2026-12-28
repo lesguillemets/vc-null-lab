@@ -21,6 +21,8 @@ for (const definition of tests) {
     assert.match(page, /id="reset"/);
     assert.match(page, /id="result"/);
     assert.match(page, /From data to p-value/);
+    assert.match(page, /At a glance/);
+    assert.ok(page.includes(definition.note), "The caveats stay on the page");
     for (const tail of definition.tails ? TAILS : ["greater"]) {
       const result = definition.calculate(inputs, tail);
       const { html, steps } = resultView(result);

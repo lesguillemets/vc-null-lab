@@ -138,6 +138,28 @@ function nearbyTests(test) {
     </div>
   `;
 }
+/** The whole test in symbols, before the explanation in words. */
+function glanceCard(test) {
+    const row = (label, content) => `<div><h4>${label}</h4><div class="equation">${content}</div></div>`;
+    return `
+    <section class="calc glance" aria-labelledby="glance-title">
+      <h3 id="glance-title">At a glance</h3>
+      <div class="glance-grid">
+        <div>
+          <h4>Model &amp; assumptions</h4>
+          <p>${test.model}</p>
+          <ul>${test.assumptions.map((item) => `<li>${item}</li>`).join("")}</ul>
+        </div>
+        <div class="glance-formulas">
+          ${row("Hypotheses", `<p>${proseMath(test.nullHypothesis)}</p><p>${proseMath(test.alternative)}</p>`)}
+          ${row("Test statistic", displayMath(test.statisticFormula))}
+          ${row("Null distribution", displayMath(test.distributionFormula))}
+          ${row(test.tails ? "p-value (two-sided)" : "p-value", displayMath(test.pValueFormula))}
+        </div>
+      </div>
+    </section>
+  `;
+}
 export function testPage(test, state) {
     return `
     <div class="crumb">${esc(test.group)}</div>
@@ -160,40 +182,19 @@ export function testPage(test, state) {
         </div>
         <div class="result-pane" id="result" aria-live="polite"></div>
       </div>
+      ${glanceCard(test)}
       <div class="calc" id="summary" hidden></div>
       <details class="calc" id="calc">
         <summary class="walkthrough-heading">From data to p-value, step by step</summary>
-        <p class="walkthrough-intro">Follow the argument from the null model to the sampling distribution and the probability of an outcome at least as extreme as the observed one. The symbolic derivation is shown alongside the current numerical evaluation.</p>
+        <p class="walkthrough-intro">${proseMath(test.derivation)}</p>
         <div id="steps"></div>
       </details>
       ${isCoinTest(test.id) ? '<div class="calc" id="coin-compare"></div>' : ""}
     </section>
-    <div class="sections">
-      <section class="section">
-        <h2>Model &amp; assumptions</h2>
-        <p>${test.model}</p>
-        <ul>${test.assumptions.map((item) => `<li>${item}</li>`).join("")}</ul>
-      </section>
-      <section class="section">
-        <h2>Hypotheses</h2>
-        <div class="formula">${proseMath(test.nullHypothesis)}</div>
-        <p>${proseMath(test.alternative)}</p>
-      </section>
-      <section class="section">
-        <h2>Test statistic</h2>
-        <div class="formula">${displayMath(test.statisticFormula)}</div>
-      </section>
-      <section class="section">
-        <h2>Deriving the null distribution</h2>
-        <p>${proseMath(test.derivation)}</p>
-        <div class="formula">${displayMath(test.distributionFormula)}</div>
-      </section>
-      <section class="section">
-        <h2>Calculate the p-value</h2>
-        <div class="formula">${displayMath(test.pValueFormula)}</div>
-        <p>${test.note}</p>
-      </section>
-    </div>
+    <section class="section">
+      <h2>Notes</h2>
+      <p>${test.note}</p>
+    </section>
     ${nearbyTests(test)}
   `;
 }

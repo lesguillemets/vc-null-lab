@@ -426,6 +426,47 @@ main {
 .calc:not([open]) > summary {
   margin: 0;
 }
+.glance {
+  background: #f4f8f5;
+}
+.glance h4 {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.glance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  gap: 14px 28px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.glance p {
+  margin: 0 0 6px;
+}
+.glance ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.glance li {
+  margin: 3px 0;
+}
+.glance-formulas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.glance .equation {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .glance-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 #summary p {
   max-width: 76ch;
   margin-bottom: 8px;
@@ -574,11 +615,6 @@ math {
   .equation {
     font-size: 1.03rem;
   }
-}
-.sections {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
 }
 .section {
   border-bottom: 1px solid var(--line);

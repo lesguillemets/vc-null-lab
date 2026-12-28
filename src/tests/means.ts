@@ -141,12 +141,12 @@ export const meansTests = [
       "Normally distributed observations for exactness (the test often approximates well with sufficiently large n).",
       "Positive sample variance.",
     ],
-    nullHypothesis: String.raw`$H_0\colon \mu = \mu_0,\sigma^2 \text{ arbitrary}$`,
+    nullHypothesis: String.raw`$H_0\colon \mu = \mu_0$`,
     alternative: String.raw`$H_1\colon \mu \ne \mu_0$ (or a directional inequality).`,
     statisticFormula: String.raw`s^2 = \frac{\sum_i (X_i-\bar{X})^2}{n-1} \\ T = \frac{\bar{X}-\mu_0}{s/\sqrt{n}}`,
     derivation:
       "Normality gives two independent quantities: Z=(X̄−μ₀)/(σ/√n) ∼ N(0,1) and V=(n−1)s²/σ² ∼ χ²ₙ₋₁. Their ratio Z/√(V/(n−1)) is exactly Student’s t. The unknown σ cancels; we need not plug in σ̂ and pretend it is fixed.",
-    distributionFormula: String.raw`T = \frac{Z}{\sqrt{V/(n-1)}} \sim t_{n-1} \quad \text{with } Z \perp V`,
+    distributionFormula: String.raw`T \sim t_{n-1} \text{ under } H_0`,
     pValueFormula: String.raw`p_{\text{two}} = 2P(t_{n-1} \ge |t_{\text{obs}}|)`,
     note: "The sample-variance denominator uses n−1, not the normal-model MLE denominator n. The t distribution includes uncertainty from estimating the variance.",
     compute(v, tail) {
@@ -345,8 +345,8 @@ export const meansTests = [
       "Normal populations justify the standard Welch approximation; CLT helps for large samples.",
       "Both samples have at least two observations and the combined standard error is positive.",
     ],
-    nullHypothesis: String.raw`$H_0\colon \mu_1-\mu_2 = 0, \sigma_1^2 \text{ and } \sigma_2^2 \text{ arbitrary}$`,
-    alternative: String.raw`$H_1\colon \mu_1-\mu_2 \ne 0$ (or a directional inequality).`,
+    nullHypothesis: String.raw`$H_0\colon \mu_1 = \mu_2$`,
+    alternative: String.raw`$H_1\colon \mu_1 \ne \mu_2$ (or a directional inequality).`,
     statisticFormula: String.raw`a = \frac{s_1^2}{n_1} \quad b = \frac{s_2^2}{n_2} \\ T = \frac{\bar{X}-\bar{Y}}{\sqrt{a+b}} \\ \nu = \frac{(a+b)^2}{\frac{a^2}{n_1-1}+\frac{b^2}{n_2-1}}`,
     derivation:
       "The mean difference is normal with variance σ₁²/n₁+σ₂²/n₂. The estimated variance is a weighted sum of two independent scaled χ² variables, independent of the mean difference under normality. Unlike the equal-variance case, this sum is not generally scaled χ². The Welch–Satterthwaite approximation matches its first two moments to a scaled χ² distribution, using sample variances for the unknown weights. The resulting reference is an approximate t with estimated, possibly non-integer degrees of freedom.",
@@ -457,7 +457,7 @@ export const meansTests = [
       "Normally distributed outcomes for exactness.",
       "Equal population variances (a substantive modelling assumption).",
     ],
-    nullHypothesis: String.raw`$H_0\colon \mu_1 = \mu_2, \sigma^2 \text{ unknown and common}$`,
+    nullHypothesis: String.raw`$H_0\colon \mu_1 = \mu_2$`,
     alternative: String.raw`$H_1\colon \mu_1 \ne \mu_2$ (or a directional inequality).`,
     statisticFormula: String.raw`s_p^2 = \frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2} \\ T = \frac{\bar{X}-\bar{Y}}{s_p\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}}`,
     derivation:
