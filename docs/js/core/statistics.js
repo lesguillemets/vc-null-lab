@@ -2,8 +2,24 @@
 export function sum(values) {
     return values.reduce((acc, value) => acc + value, 0);
 }
+/** Identical values return that value exactly: (0.1 + 0.1 + 0.1) / 3 is not 0.1 in binary
+ * arithmetic, which would give constant data a tiny, spurious variance.
+ */
 export function mean(values) {
+    if (values.length > 0 && values.every((value) => value === values[0]))
+        return values[0];
     return sum(values) / values.length;
+}
+function decimalPlaces(value) {
+    const [digits, exponent = "0"] = String(value).split("e");
+    return Math.max(0, (digits.split(".")[1]?.length ?? 0) - Number(exponent));
+}
+/** a − b for numbers entered as decimals, without binary residue, so that equal
+ * decimal differences (0.2 − 0.1 and 0.3 − 0.2) compare as equal.
+ */
+export function decimalDifference(a, b) {
+    const places = Math.max(decimalPlaces(a), decimalPlaces(b));
+    return places <= 100 ? Number((a - b).toFixed(places)) : a - b;
 }
 /** Unbiased sample variance (n − 1 denominator). */
 export function variance(values) {

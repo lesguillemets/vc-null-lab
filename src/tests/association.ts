@@ -209,7 +209,8 @@ export const associationTests = [
       const b = xy / xx,
         a = my - b * mx,
         sse = sum(y.map((z, i) => (z - a - b * x[i]) ** 2));
-      check(sse > 1e-24, "Residual variance must be positive.");
+      // Relative to the size of Y: a perfect fit leaves only rounding error.
+      check(sse > 1e-28 * sum(y.map((z) => z * z)), "Residual variance must be positive.");
       const se = Math.sqrt(sse / (n - 2) / xx),
         r = studentReference((b - v.beta) / se, n - 2, tail);
       return {

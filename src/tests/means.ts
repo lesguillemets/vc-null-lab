@@ -14,6 +14,7 @@ import {
 import { defineTest, numberField, textField } from "../core/inputs.js";
 import {
   check,
+  decimalDifference,
   formatNumber as f,
   mean,
   parseNumberList,
@@ -173,7 +174,7 @@ export const meansTests = [
       const a = parseNumberList(v.a),
         b = parseNumberList(v.b);
       check(a.length === b.length, "Both lists must contain the same number of observations.");
-      const d = b.map((x, i) => x - a[i]),
+      const d = b.map((x, i) => decimalDifference(x, a[i])),
         m = mean(d),
         n = d.length,
         s = Math.sqrt(variance(d));

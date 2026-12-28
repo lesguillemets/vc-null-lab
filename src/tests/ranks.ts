@@ -3,7 +3,15 @@ import { continuousTailStep, discreteTailStep, step } from "../core/derivation.j
 import { binomialMass, logChoose } from "../core/distributions.js";
 import { rankSumDistribution, signedRankDistribution } from "../core/exact.js";
 import { defineTest, textField } from "../core/inputs.js";
-import { check, formatNumber as f, mean, parseNumberList, ranks, sum } from "../core/statistics.js";
+import {
+  check,
+  decimalDifference,
+  formatNumber as f,
+  mean,
+  parseNumberList,
+  ranks,
+  sum,
+} from "../core/statistics.js";
 import { threeGroupFields } from "./shared.js";
 export const ranksTests = [
   defineTest({
@@ -120,7 +128,7 @@ export const ranksTests = [
       const x = parseNumberList(v.a, 2, 24),
         y = parseNumberList(v.b, 2, 24);
       check(x.length === y.length, "Both lists must have equal length.");
-      const d = y.map((z, i) => z - x[i]).filter((z) => z !== 0),
+      const d = y.map((z, i) => decimalDifference(z, x[i])).filter((z) => z !== 0),
         m = d.length;
       check(m > 0, "At least one nonzero difference is required.");
       const rr = ranks(d.map(Math.abs)),
@@ -190,7 +198,7 @@ export const ranksTests = [
       const x = parseNumberList(v.a),
         y = parseNumberList(v.b);
       check(x.length === y.length, "Both lists must have equal length.");
-      const d = y.map((z, i) => z - x[i]).filter((z) => z !== 0),
+      const d = y.map((z, i) => decimalDifference(z, x[i])).filter((z) => z !== 0),
         m = d.length,
         k = d.filter((z) => z > 0).length;
       check(m > 0, "At least one nonzero difference is required.");

@@ -2,7 +2,7 @@ import { asymmetricTails, fReference, normalReference, studentReference, } from 
 import { asymmetricTailStep, continuousTailStep, step } from "../core/derivation.js";
 import { chiSquareDensity, fSurvival, regularisedGammaP, regularisedGammaQ, } from "../core/distributions.js";
 import { defineTest, numberField, textField } from "../core/inputs.js";
-import { check, formatNumber as f, mean, parseNumberList, sum, variance, } from "../core/statistics.js";
+import { check, decimalDifference, formatNumber as f, mean, parseNumberList, sum, variance, } from "../core/statistics.js";
 import { threeGroupFields, twoSampleFields } from "./shared.js";
 export const meansTests = [
     defineTest({
@@ -117,7 +117,7 @@ export const meansTests = [
         compute(v, tail) {
             const a = parseNumberList(v.a), b = parseNumberList(v.b);
             check(a.length === b.length, "Both lists must contain the same number of observations.");
-            const d = b.map((x, i) => x - a[i]), m = mean(d), n = d.length, s = Math.sqrt(variance(d));
+            const d = b.map((x, i) => decimalDifference(x, a[i])), m = mean(d), n = d.length, s = Math.sqrt(variance(d));
             check(s > 0, "Differences must have positive variance.");
             const r = studentReference((m - v.mu) / (s / Math.sqrt(n)), n - 1, tail);
             return {
