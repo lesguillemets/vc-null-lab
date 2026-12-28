@@ -49,23 +49,23 @@ export const proportionsTests = [
     fields: [
       numberField("n", "Tosses n", 20, 1, 500),
       numberField("x", "Heads x", 15, 0, 500),
-      numberField("p0", "Null probability p₀", 0.5, 0, 1, 0.01),
+      numberField("p0", "Null probability θ₀", 0.5, 0, 1, 0.01),
     ],
     tails: true,
     question: "Is the probability of heads different from a specified value?",
     model:
-      "Independent Bernoulli trials Xᵢ ∼ Bernoulli(p), with a common success probability p and fixed sample size n. The sufficient statistic is the number of heads K = Σ Xᵢ.",
+      "Independent Bernoulli trials Xᵢ ∼ Bernoulli(θ), with a common success probability θ and fixed sample size n. The sufficient statistic is the number of heads K = Σ Xᵢ.",
     assumptions: [
       "Observations are independent.",
       "Each trial has the same success probability.",
       "n is fixed by the sampling design (or analysed conditionally).",
     ],
-    nullHypothesis: String.raw`$H_0\colon p = p_0$`,
-    alternative: String.raw`$H_1\colon p \ne p_0$ (or $p > p_0$ / $p < p_0$).`,
-    statisticFormula: String.raw`K = \sum_i X_i \quad \hat{p} = \frac{K}{n}`,
+    nullHypothesis: String.raw`$H_0\colon \theta = \theta_0$`,
+    alternative: String.raw`$H_1\colon \theta \ne \theta_0$ (or $\theta > \theta_0$ / $\theta < \theta_0$).`,
+    statisticFormula: String.raw`K = \sum_i X_i \quad \hat{\theta} = \frac{K}{n}`,
     derivation:
-      "Under H₀ the distribution is fully specified. Every possible sequence with k successes has probability p₀ᵏ(1−p₀)ⁿ⁻ᵏ; there are n choose k such sequences.",
-    distributionFormula: String.raw`P_0(K = k) = C(n,k)\,p_0^k(1-p_0)^{n-k}`,
+      "Under H₀ the distribution is fully specified. Every possible sequence with k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ; there are n choose k such sequences.",
+    distributionFormula: String.raw`P_0(K = k) = C(n,k)\,\theta_0^k(1-\theta_0)^{n-k}`,
     pValueFormula: String.raw`p_{\text{two}} = \sum_{k\colon P_0(K=k) \le P_0(K=x)} P_0(K = k)`,
     note: "The two-sided definition here orders outcomes by their null probability (as in R’s binom.test). The doubled smaller tail is another convention and can yield a different p-value. The one-sided versions sum counts at or beyond x. Exact discrete p-values can be conservative.",
     compute(v, tail) {
@@ -110,9 +110,9 @@ export const proportionsTests = [
         summary: {
           reading: `If the chance of heads were $${p0}$, ${n} tosses would give ${outcome} ${share(r.pValue)} of the time.`,
           assumptions: block(
-            "The coin is tossed $n$ times. The tosses are independent, and each has the same chance of heads, $p_0$: that is $H_0$.",
+            "The coin is tossed $n$ times. The tosses are independent, and each has the same chance of heads, $\\theta_0$: that is $H_0$.",
             undefined,
-            String.raw`n = ${n} \quad p_0 = ${p0}`,
+            String.raw`n = ${n} \quad \theta_0 = ${p0}`,
           ),
           extreme: block(
             `We observed $x$ heads. Let $P_0(k)$ be the probability under $H_0$ of getting $k$ heads. ${rule}`,
@@ -122,14 +122,14 @@ export const proportionsTests = [
           calculation: [
             block(
               "$P_0(k)$ is the probability of one particular sequence with $k$ heads, times the number of such sequences.",
-              String.raw`P_0(k) = C(n,k)\,p_0^k(1-p_0)^{n-k}`,
+              String.raw`P_0(k) = C(n,k)\,\theta_0^k(1-\theta_0)^{n-k}`,
               String.raw`P_0(${x}) = C(${n},${x}) \times ${heads} \times ${tailsPower} \approx ${texShort(pts[x].p)}`,
               {
                 title: "Show the counting",
                 blocks: [
                   block(
-                    "The tosses are independent, so the probability of one particular sequence is a product: $p_0$ for each of the $k$ heads and $1-p_0$ for each of the $n-k$ tails.",
-                    "p_0^k(1-p_0)^{n-k}",
+                    "The tosses are independent, so the probability of one particular sequence is a product: $\\theta_0$ for each of the $k$ heads and $1-\\theta_0$ for each of the $n-k$ tails.",
+                    String.raw`\theta_0^k(1-\theta_0)^{n-k}`,
                     String.raw`${heads} \times ${tailsPower} \approx ${texShort(v.p0 ** x * (1 - v.p0) ** (n - x))}`,
                   ),
                   block(
@@ -153,20 +153,20 @@ export const proportionsTests = [
         steps: [
           step(
             "Choose a statistic whose sampling law is known",
-            "Independent Bernoulli trials have only two outcomes. The likelihood depends on the sample through the number of successes, so the count contains all the information about p. Its proportion is the unrestricted MLE, but it is the count K that we will compare with its distribution under H₀.",
-            String.raw`K = \sum_{i=1}^n X_i \quad \hat{p} = \frac{K}{n}`,
-            `p̂ = ${v.x}/${v.n} = ${f(v.x / v.n)}`,
+            "Independent Bernoulli trials have only two outcomes. The likelihood depends on the sample through the number of successes, so the count contains all the information about θ. Its proportion is the unrestricted MLE, but it is the count K that we will compare with its distribution under H₀.",
+            String.raw`K = \sum_{i=1}^n X_i \quad \hat{\theta} = \frac{K}{n}`,
+            `θ̂ = ${v.x}/${v.n} = ${f(v.x / v.n)}`,
           ),
           step(
             "Specify the distribution of hypothetical repetitions under H₀",
-            "The null hypothesis fixes p at p₀. In every hypothetical repetition of the experiment, each of the n tosses would have success probability p₀. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.",
-            String.raw`H_0\colon p = p_0 \quad \Rightarrow K \sim \mathrm{Binomial}(n,p_0) \quad E_0[K] = np_0`,
-            `p₀ = ${f(v.p0)}; E₀[K] = ${f(v.n * v.p0)}`,
+            "The null hypothesis fixes θ at θ₀. In every hypothetical repetition of the experiment, each of the n tosses would have success probability θ₀. Thus the number of successes is binomial with a fully known parameter; no probability is estimated from the observed count to calibrate the test.",
+            String.raw`H_0\colon \theta = \theta_0 \quad \Rightarrow K \sim \mathrm{Binomial}(n,\theta_0) \quad E_0[K] = n\theta_0`,
+            `θ₀ = ${f(v.p0)}; E₀[K] = ${f(v.n * v.p0)}`,
           ),
           step(
             "Assign a null probability to every possible count",
-            "A given sequence containing k successes has probability p₀ᵏ(1−p₀)ⁿ⁻ᵏ. There are C(n,k) such sequences. Adding their probabilities gives the probability mass of the count, including the observed count; we need the entire mass function to ask which outcomes are at least as extreme.",
-            String.raw`m_0(k) = C(n,k)\,p_0^k(1-p_0)^{n-k} \quad k = 0,\ldots,n`,
+            "A given sequence containing k successes has probability θ₀ᵏ(1−θ₀)ⁿ⁻ᵏ. There are C(n,k) such sequences. Adding their probabilities gives the probability mass of the count, including the observed count; we need the entire mass function to ask which outcomes are at least as extreme.",
+            String.raw`m_0(k) = C(n,k)\,\theta_0^k(1-\theta_0)^{n-k} \quad k = 0,\ldots,n`,
             `P₀(K = ${v.x}) = C(${v.n},${v.x}) × ${f(v.p0)}^${v.x} × ${f(1 - v.p0)}^${v.n - v.x} = ${f(pts[v.x].p)}`,
           ),
           discreteTailStep(r, { variable: "K", point: "k", ordering: "probability" }),
@@ -184,20 +184,20 @@ export const proportionsTests = [
     fields: coinFields,
     tails: true,
     question: "Do two independent coins have the same probability of heads?",
-    model: "K₁ ∼ Binomial(n₁,p₁) and K₂ ∼ Binomial(n₂,p₂), independently.",
+    model: "K₁ ∼ Binomial(n₁,θ₁) and K₂ ∼ Binomial(n₂,θ₂), independently.",
     assumptions: [
       "Independent Bernoulli trials within and between groups.",
       "The pooled expected counts of heads and tails should be sufficiently large for a normal approximation.",
       "Neither group should be degenerate under the fitted null.",
     ],
-    nullHypothesis: String.raw`$H_0\colon p_1 = p_2 = p \text{ (unknown)}$`,
-    alternative: String.raw`$H_1\colon p_1 \ne p_2$ (or a directional inequality).`,
-    statisticFormula: String.raw`\hat{p}_1 = \frac{k_1}{n_1} \quad \hat{p}_2 = \frac{k_2}{n_2} \quad \tilde{p} = \frac{k_1+k_2}{n_1+n_2} \\ z = \frac{\hat{p}_1-\hat{p}_2}{\sqrt{\tilde{p}(1-\tilde{p})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}`,
+    nullHypothesis: String.raw`$H_0\colon \theta_1 = \theta_2 = \theta \text{ (unknown)}$`,
+    alternative: String.raw`$H_1\colon \theta_1 \ne \theta_2$ (or a directional inequality).`,
+    statisticFormula: String.raw`\hat{\theta}_1 = \frac{k_1}{n_1} \quad \hat{\theta}_2 = \frac{k_2}{n_2} \quad \tilde{\theta} = \frac{k_1+k_2}{n_1+n_2} \\ z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}`,
     derivation:
-      "Under the null, the likelihood is proportional to p<sup>k₁+k₂</sup>(1−p)<sup>n₁+n₂−k₁−k₂</sup>. Differentiation gives the pooled MLE p̃. Under H₀ the difference of proportions has mean zero and variance p(1−p)(1/n₁+1/n₂). Replacing unknown p with its consistent null estimate and applying the CLT and Slutsky’s theorem yields an asymptotically standard-normal statistic.",
+      "Under the null, the likelihood is proportional to θ<sup>k₁+k₂</sup>(1−θ)<sup>n₁+n₂−k₁−k₂</sup>. Differentiation gives the pooled MLE θ̃. Under H₀ the difference of proportions has mean zero and variance θ(1−θ)(1/n₁+1/n₂). Replacing unknown θ with its consistent null estimate and applying the CLT and Slutsky’s theorem yields an asymptotically standard-normal statistic.",
     distributionFormula: String.raw`Z \xrightarrow{d} N(0,1) \text{ under } H_0`,
     pValueFormula: String.raw`p_{\text{two}} \approx 2[1-\Phi(|z|)]`,
-    note: "This is the uncorrected score test, not an exact probability computed with p̃ fixed. The plug-in normal approximation differs from conditioning (Fisher’s exact test). Its squared statistic is the Pearson χ² statistic for the associated 2×2 table.",
+    note: "This is the uncorrected score test, not an exact probability computed with θ̃ fixed. The plug-in normal approximation differs from conditioning (Fisher’s exact test). Its squared statistic is the Pearson χ² statistic for the associated 2×2 table.",
     compute(v, tail) {
       const { p1, p2, p, n1, n2 } = coins(v);
       check(p > 0 && p < 1, "The pooled MLE is on the boundary; the z statistic is undefined.");
@@ -216,9 +216,9 @@ export const proportionsTests = [
           reading: `If both coins had the same chance of heads, ${share(r.pValue)} of experiments of this size would give a $z$ ${closeness}, according to the normal approximation.`,
           assumptions: twoCoinAssumptions(n1, n2),
           extreme: block(
-            `$Z$ is the difference between the two proportions of heads, in units of its standard error. The standard error is estimated from $\\tilde{p}$, the proportion of heads in all tosses together. A result is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`,
-            String.raw`Z = \frac{\hat{p}_1-\hat{p}_2}{\sqrt{\tilde{p}(1-\tilde{p})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} \quad ${region}`,
-            String.raw`\hat{p}_1 = ${texShort(p1)} \quad \hat{p}_2 = ${texShort(p2)} \quad \tilde{p} = ${texShort(p)} \quad z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+            `$Z$ is the difference between the two proportions of heads, in units of its standard error. The standard error is estimated from $\\tilde{\\theta}$, the proportion of heads in all tosses together. A result is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`,
+            String.raw`Z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} \quad ${region}`,
+            String.raw`\hat{\theta}_1 = ${texShort(p1)} \quad \hat{\theta}_2 = ${texShort(p2)} \quad \tilde{\theta} = ${texShort(p)} \quad z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
           ),
           calculation: [
             twoCoinSum(region),
@@ -237,25 +237,25 @@ export const proportionsTests = [
           step(
             "Represent the observed difference on the unrestricted model",
             "The two independent binomial likelihoods are maximised separately. The sample proportions are therefore estimates of the two coin biases and their difference is the natural signed contrast. The question is how much such a contrast fluctuates if the two biases are actually equal.",
-            String.raw`K_j \sim \mathrm{Binomial}(n_j,p_j) \quad \hat{p}_j = \frac{K_j}{n_j} \quad \hat{\Delta} = \hat{p}_1-\hat{p}_2`,
-            `p̂₁ = ${v.x1}/${n1} = ${f(p1)}; p̂₂ = ${v.x2}/${n2} = ${f(p2)}; Δ̂ = ${f(p1 - p2)}`,
+            String.raw`K_j \sim \mathrm{Binomial}(n_j,\theta_j) \quad \hat{\theta}_j = \frac{K_j}{n_j} \quad \hat{\Delta} = \hat{\theta}_1-\hat{\theta}_2`,
+            `θ̂₁ = ${v.x1}/${n1} = ${f(p1)}; θ̂₂ = ${v.x2}/${n2} = ${f(p2)}; Δ̂ = ${f(p1 - p2)}`,
           ),
           step(
             "Fit the restricted model under H₀",
-            "Equality leaves one unknown common success probability. Under H₀ the likelihood is proportional to p raised to the total number of heads times 1−p raised to the total number of tails. Setting its log-likelihood derivative to zero yields the pooled MLE. This is why pooling belongs in the null variance, rather than averaging the two separate estimated variances.",
-            String.raw`H_0\colon p_1=p_2=p \\ \ell_0(p) = (K_1+K_2)\log p + (n_1+n_2-K_1-K_2)\log(1-p) \\ \frac{\partial\ell_0}{\partial p} = 0 \quad \Rightarrow \tilde{p} = \frac{K_1+K_2}{n_1+n_2}`,
-            `p̃ = (${v.x1} + ${v.x2})/(${n1} + ${n2}) = ${f(p)}`,
+            "Equality leaves one unknown common success probability. Under H₀ the likelihood is proportional to θ raised to the total number of heads times 1−θ raised to the total number of tails. Setting its log-likelihood derivative to zero yields the pooled MLE. This is why pooling belongs in the null variance, rather than averaging the two separate estimated variances.",
+            String.raw`H_0\colon \theta_1=\theta_2=\theta \\ \ell_0(\theta) = (K_1+K_2)\log \theta + (n_1+n_2-K_1-K_2)\log(1-\theta) \\ \frac{\partial\ell_0}{\partial \theta} = 0 \quad \Rightarrow \tilde{\theta} = \frac{K_1+K_2}{n_1+n_2}`,
+            `θ̃ = (${v.x1} + ${v.x2})/(${n1} + ${n2}) = ${f(p)}`,
           ),
           step(
             "Work out how the contrast varies under the null",
-            "For a binomial count, Var(Kⱼ/nⱼ)=p(1−p)/nⱼ. Independence lets us add the variances of the two proportions. Since p is unknown under H₀, replace it with the consistent restricted estimator p̃. This estimates the standard deviation of the contrast in null repetitions, not the discrepancy itself.",
-            String.raw`E_0[\hat{\Delta}] = 0 \quad \mathrm{Var}_0(\hat{\Delta}) = p(1-p)\left(\frac{1}{n_1}+\frac{1}{n_2}\right) \\ \mathrm{SE}_0 = \sqrt{\tilde{p}(1-\tilde{p})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}`,
+            "For a binomial count, Var(Kⱼ/nⱼ)=θ(1−θ)/nⱼ. Independence lets us add the variances of the two proportions. Since θ is unknown under H₀, replace it with the consistent restricted estimator θ̃. This estimates the standard deviation of the contrast in null repetitions, not the discrepancy itself.",
+            String.raw`E_0[\hat{\Delta}] = 0 \quad \mathrm{Var}_0(\hat{\Delta}) = \theta(1-\theta)\left(\frac{1}{n_1}+\frac{1}{n_2}\right) \\ \mathrm{SE}_0 = \sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}`,
             `SE₀ = √[${f(p)}·${f(1 - p)}·(1/${n1}+1/${n2})] = ${f(se)}`,
           ),
           step(
             "Construct a statistic with a parameter-free limiting law",
-            "Dividing by the estimated null standard deviation puts the difference on a common scale. With sufficiently large samples and an interior common probability, the binomial CLT and consistency of p̃ (Slutsky’s theorem) imply a standard normal limiting distribution. Importantly, this is not the exact binomial law obtained by treating p̃ as known.",
-            String.raw`Z = \frac{\hat{p}_1-\hat{p}_2}{\mathrm{SE}_0} \xrightarrow{d} N(0,1) \text{ under } H_0`,
+            "Dividing by the estimated null standard deviation puts the difference on a common scale. With sufficiently large samples and an interior common probability, the binomial CLT and consistency of θ̃ (Slutsky’s theorem) imply a standard normal limiting distribution. Importantly, this is not the exact binomial law obtained by treating θ̃ as known.",
+            String.raw`Z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\mathrm{SE}_0} \xrightarrow{d} N(0,1) \text{ under } H_0`,
             `z = (${f(p1)} − ${f(p2)}) / ${f(se)} = ${f(r.statistic)}`,
           ),
           continuousTailStep(r, { variable: "Z", observed: "z", approximate: true }),
@@ -285,11 +285,11 @@ export const proportionsTests = [
       "The two group sizes are fixed.",
       "Inference conditions on the observed total number of successes.",
     ],
-    nullHypothesis: String.raw`$H_0\colon p_1 = p_2 \text{ (equivalently, odds ratio} = 1)$`,
-    alternative: String.raw`$H_1\colon p_1 \ne p_2$ (or a directional inequality).`,
+    nullHypothesis: String.raw`$H_0\colon \theta_1 = \theta_2 \text{ (equivalently, odds ratio} = 1)$`,
+    alternative: String.raw`$H_1\colon \theta_1 \ne \theta_2$ (or a directional inequality).`,
     statisticFormula: String.raw`K_1 \text{ given } K_1+K_2 = m`,
     derivation:
-      "Under H₀ the joint probability of (k, m−k) is C(n₁,k)C(n₂,m−k)pᵐ(1−p)ᴺ⁻ᵐ. Dividing by the binomial probability of the total m cancels the unknown p exactly. Every allocation of the fixed m heads across the N tosses is equally likely.",
+      "Under H₀ the joint probability of (k, m−k) is C(n₁,k)C(n₂,m−k)θᵐ(1−θ)ᴺ⁻ᵐ. Dividing by the binomial probability of the total m cancels the unknown θ exactly. Every allocation of the fixed m heads across the N tosses is equally likely.",
     distributionFormula: String.raw`P_0(K_1=k \mid M=m) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(n_1+n_2,m)}`,
     pValueFormula: String.raw`p_{\text{two}} = \sum_{k\colon P_0(k \mid m) \le P_0(k_1 \mid m)} P_0(k \mid m)`,
     note: "This implementation uses probability ordering for the two-sided test (not necessarily twice a one-sided tail). Conditioning eliminates the nuisance parameter, rather than substituting its MLE. The price is discreteness and sometimes reduced power.",
@@ -376,8 +376,8 @@ export const proportionsTests = [
         steps: [
           step(
             "Condition on the information containing the nuisance parameter",
-            "Under equality, the joint count probability contains a factor pᵐ(1−p)ᴺ⁻ᵐ, where m is the total heads and N the total tosses. The total heads has the same parameter-dependent factor, since M∼Binomial(N,p). Conditioning on M=m cancels that factor exactly, leaving a probability law independent of the unknown common p.",
-            String.raw`H_0\colon p_1=p_2=p \quad N=n_1+n_2 \quad M=K_1+K_2 \\ P_0(K_1=k,M=m) = C(n_1,k)\,C(n_2,m-k)\,p^m(1-p)^{N-m}`,
+            "Under equality, the joint count probability contains a factor θᵐ(1−θ)ᴺ⁻ᵐ, where m is the total heads and N the total tosses. The total heads has the same parameter-dependent factor, since M∼Binomial(N,θ). Conditioning on M=m cancels that factor exactly, leaving a probability law independent of the unknown common θ.",
+            String.raw`H_0\colon \theta_1=\theta_2=\theta \quad N=n_1+n_2 \quad M=K_1+K_2 \\ P_0(K_1=k,M=m) = C(n_1,k)\,C(n_2,m-k)\,\theta^m(1-\theta)^{N-m}`,
             `N = ${N}, m = ${m}, n₁ = ${n1}`,
           ),
           step(
@@ -388,7 +388,7 @@ export const proportionsTests = [
           ),
           step(
             "Derive the conditional null mass function",
-            "Divide the joint count probability by P₀(M=m). The common unknown p cancels. Equivalently, choose m success positions out of the N positions uniformly at random; the numerator counts exactly those assignments with k successes in A. This hypergeometric law gives probabilities for every feasible table, not just the observed one.",
+            "Divide the joint count probability by P₀(M=m). The common unknown θ cancels. Equivalently, choose m success positions out of the N positions uniformly at random; the numerator counts exactly those assignments with k successes in A. This hypergeometric law gives probabilities for every feasible table, not just the observed one.",
             String.raw`m_0(k) = P_0(K_1=k \mid M=m) = \frac{C(n_1,k)\,C(n_2,m-k)}{C(N,m)}`,
             `P₀(K₁ = ${x1} | M = ${m}) = C(${n1},${x1})C(${n2},${m - x1}) / C(${N},${m}) = ${f(pts[x1 - lo].p)}`,
           ),
@@ -412,17 +412,17 @@ export const proportionsTests = [
     fields: coinFields,
     question: "How much worse does the model with a common coin probability fit the data?",
     model:
-      "Kⱼ ∼ Binomial(nⱼ,pⱼ), j=1,2, independently. Compare a restricted one-parameter model with the unrestricted two-parameter model.",
+      "Kⱼ ∼ Binomial(nⱼ,θⱼ), j=1,2, independently. Compare a restricted one-parameter model with the unrestricted two-parameter model.",
     assumptions: [
       "Independent observations and a correctly specified likelihood.",
       "Wilks’ reference distribution assumes large samples and regular, identifiable parameters in the interior of the parameter space.",
       "Nested models; the null has one fewer free parameter.",
     ],
-    nullHypothesis: String.raw`$H_0\colon p_1 = p_2$`,
-    alternative: String.raw`$H_1\colon p_1$ and $p_2$ unrestricted.`,
-    statisticFormula: String.raw`G^2 = -2\log\Lambda = 2[\ell(\hat{p}_1,\hat{p}_2) - \ell(\tilde{p},\tilde{p})]`,
+    nullHypothesis: String.raw`$H_0\colon \theta_1 = \theta_2$`,
+    alternative: String.raw`$H_1\colon \theta_1$ and $\theta_2$ unrestricted.`,
+    statisticFormula: String.raw`\Lambda = \frac{L(\tilde{\theta},\tilde{\theta})}{L(\hat{\theta}_1,\hat{\theta}_2)} \quad G^2 = -2\log\Lambda = 2[\ell(\hat{\theta}_1,\hat{\theta}_2) - \ell(\tilde{\theta},\tilde{\theta})] \quad \ell = \log L`,
     derivation:
-      "Maximise the likelihood separately for both coins (p̂ⱼ=kⱼ/nⱼ), then under equality (p̃=(k₁+k₂)/(n₁+n₂)). The log likelihood (omitting constants that cancel) is ℓ = Σⱼ[kⱼ log pⱼ + (nⱼ−kⱼ) log(1−pⱼ)]. Wilks’ theorem gives a χ² null reference with degrees of freedom equal to the dimension difference, 2−1=1.",
+      "Maximise the likelihood separately for both coins (θ̂ⱼ=kⱼ/nⱼ), then under equality (θ̃=(k₁+k₂)/(n₁+n₂)). The log-likelihood (omitting constants that cancel) is ℓ = log L = Σⱼ[kⱼ log θⱼ + (nⱼ−kⱼ) log(1−θⱼ)]. Wilks’ theorem gives a χ² null reference with degrees of freedom equal to the dimension difference, 2−1=1.",
     distributionFormula: String.raw`G^2 \xrightarrow{d} \chi^2_1 \text{ under } H_0`,
     pValueFormula: String.raw`p \approx P(\chi^2_1 \ge G^2_{\text{obs}})`,
     note: "This is the binomial likelihood-ratio test, also called the G-test for a 2×2 table. The χ² reference is asymptotic, not the exact distribution after fixing the null MLE. Boundary cases and sparse counts may violate the approximation.",
@@ -440,14 +440,14 @@ export const proportionsTests = [
           reading: `If both coins had the same chance of heads, ${share(r.pValue)} of experiments of this size would give a $G^2$ at least as large as ours, according to the $\\chi^2$ approximation.`,
           assumptions: twoCoinAssumptions(n1, n2),
           extreme: block(
-            "$G^2$ measures how much worse one common chance of heads $\\tilde{p}$ explains the data than separate chances $\\hat{p}_1$ and $\\hat{p}_2$ do. Here $\\ell$ is the log-likelihood, the logarithm of the probability of the data. A result is at least as extreme if its $G^2$ is at least as large as ours. A difference in either direction makes $G^2$ large.",
-            String.raw`G^2 = 2[\ell(\hat{p}_1,\hat{p}_2)-\ell(\tilde{p},\tilde{p})] \quad G^2 \ge g^2_{\text{obs}}`,
-            String.raw`\hat{p}_1 = ${texShort(p1)} \quad \hat{p}_2 = ${texShort(p2)} \quad \tilde{p} = ${texShort(p)} \quad g^2_{\text{obs}} = ${texShort(r.statistic)}`,
+            "The likelihood $L(\\theta_1,\\theta_2)$ is the probability of the observed counts $x_1$ and $x_2$ if the chances of heads are $\\theta_1$ and $\\theta_2$. It is largest at the two observed proportions, $\\hat{\\theta}_1$ and $\\hat{\\theta}_2$. If both coins must share one chance, it is largest at $\\tilde{\\theta}$, the proportion of heads in all tosses together. $\\Lambda$ compares these two maxima: it is the factor by which the data become less probable when we insist on one common chance. A small $\\Lambda$ means a large $G^2$, and a result is at least as extreme if its $G^2$ is at least as large as ours. It does not matter which coin gave more heads.",
+            String.raw`L(\theta_1,\theta_2) = P_{\theta_1}(K_1=x_1)\,P_{\theta_2}(K_2=x_2) \\ \Lambda = \frac{L(\tilde{\theta},\tilde{\theta})}{L(\hat{\theta}_1,\hat{\theta}_2)} \quad G^2 = -2\log\Lambda \quad G^2 \ge g^2_{\text{obs}}`,
+            String.raw`\hat{\theta}_1 = ${texShort(p1)} \quad \hat{\theta}_2 = ${texShort(p2)} \quad \tilde{\theta} = ${texShort(p)} \quad \Lambda \approx ${texShort(Math.exp(l0 - l1))} \quad g^2_{\text{obs}} = ${texShort(r.statistic)}`,
           ),
           calculation: [
             twoCoinSum(String.raw`G^2 \ge g^2_{\text{obs}}`),
             block(
-              "For large $n_1$ and $n_2$, the log-likelihood is close to a parabola around its peak. The loss of fit is then close to the square of the $Z$ in the two-proportion test, and $Z$ is close to standard normal. So $G^2$ behaves like the square of a standard normal variable. Its density is called $\\chi^2$ with 1 degree of freedom.",
+              "For large $n_1$ and $n_2$, $\\log L$ is close to a parabola around its peak. $G^2$ is then close to the square of the $Z$ in the two-proportion test, and $Z$ is close to standard normal. So $G^2$ behaves like the square of a standard normal variable. Its density is called $\\chi^2$ with 1 degree of freedom.",
               String.raw`f_1(u) = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2} \quad u > 0`,
               undefined,
               {
@@ -475,19 +475,19 @@ export const proportionsTests = [
           step(
             "Find the best possible fit without the equality constraint",
             "Under the unrestricted model each binomial group has its own probability. Maximising the joint likelihood over both probabilities gives the separate sample proportions. This establishes the best likelihood attainable if H₀ is not imposed.",
-            String.raw`\ell(p_1,p_2) = \sum_j [K_j\log p_j + (n_j-K_j)\log(1-p_j)] + \text{constant} \\ (\hat{p}_1,\hat{p}_2) = \left(\frac{K_1}{n_1},\frac{K_2}{n_2}\right)`,
-            `p̂₁ = ${f(p1)}, p̂₂ = ${f(p2)}`,
+            String.raw`\ell(\theta_1,\theta_2) = \log L(\theta_1,\theta_2) = \sum_j [K_j\log \theta_j + (n_j-K_j)\log(1-\theta_j)] + \text{constant} \\ (\hat{\theta}_1,\hat{\theta}_2) = \left(\frac{K_1}{n_1},\frac{K_2}{n_2}\right)`,
+            `θ̂₁ = ${f(p1)}, θ̂₂ = ${f(p2)}`,
           ),
           step(
             "Find the best fit among models satisfying H₀",
-            "The restricted parameter space is the line p₁=p₂. We maximise the same likelihood along that line rather than at an arbitrary common probability. Its maximiser is the pooled estimate; any loss of fit relative to the unrestricted model is attributable to the equality constraint.",
-            String.raw`\ell_0 = \max_p \ell(p,p) \quad \tilde{p} = \frac{K_1+K_2}{n_1+n_2}`,
-            `p̃ = ${f(p)}`,
+            "The restricted parameter space is the line θ₁=θ₂. We maximise the same likelihood along that line rather than at an arbitrary common probability. Its maximiser is the pooled estimate; any loss of fit relative to the unrestricted model is attributable to the equality constraint.",
+            String.raw`\ell_0 = \max_\theta \ell(\theta,\theta) \quad \tilde{\theta} = \frac{K_1+K_2}{n_1+n_2}`,
+            `θ̃ = ${f(p)}`,
           ),
           step(
             "Measure the cost of imposing the null",
             "A likelihood describes how well a specified parameter explains the observed data. The restricted likelihood cannot exceed the unrestricted one. Their ratio is dimensionless and equals one when the best unrestricted fit already satisfies H₀. Working with log-likelihoods is numerically convenient and cancels common binomial coefficients.",
-            String.raw`\ell_1=\ell(\hat{p}_1,\hat{p}_2) \quad \ell_0=\ell(\tilde{p},\tilde{p}) \quad \Lambda = \frac{L_0}{L_1} = \exp(\ell_0-\ell_1)`,
+            String.raw`\ell_1=\ell(\hat{\theta}_1,\hat{\theta}_2) \quad \ell_0=\ell(\tilde{\theta},\tilde{\theta}) \quad \Lambda = \frac{L(\tilde{\theta},\tilde{\theta})}{L(\hat{\theta}_1,\hat{\theta}_2)} = \exp(\ell_0-\ell_1)`,
             `ℓ₁ = ${f(l1)}, ℓ₀ = ${f(l0)}`,
           ),
           step(
