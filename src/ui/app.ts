@@ -4,7 +4,7 @@ import { TAILS, type Tail } from "../core/types.js";
 import { getTest } from "../tests/index.js";
 import { errorMessage, escapeHtml } from "./html.js";
 import { isCoinTest, LabState } from "./state.js";
-import { coinComparison, navigation, overview, resultView, testPage } from "./views.js";
+import { coinComparison, navigation, overview, pValueRow, resultView, testPage } from "./views.js";
 
 function element<T extends HTMLElement = HTMLElement>(selector: string): T {
   const value = document.querySelector<T>(selector);
@@ -22,20 +22,29 @@ function renderNavigation(): void {
 }
 function update(test: StatisticalTest): void {
   const result = element("#result");
-  const calculations = element("#calc");
+  const summary = element("#summary");
+  const calculations = element("#steps");
   const comparison = document.querySelector<HTMLElement>("#coin-compare");
   try {
     const current = state.get(test);
     const view = resultView(test.calculate(current.inputs, current.tail));
     result.innerHTML = view.html;
+    // Keep the reader's opened steps open while the numbers change.
+    const open = [...summary.querySelectorAll("details")].map((details) => details.open);
+    summary.innerHTML = view.summary;
+    summary.querySelectorAll("details").forEach((details, i) => {
+      details.open = open[i] ?? false;
+    });
     calculations.innerHTML = view.steps;
     if (comparison && isCoinTest(test.id)) comparison.innerHTML = coinComparison(test, current);
   } catch (error) {
     result.innerHTML = `<div class="error">${escapeHtml(errorMessage(error))}</div>`;
+    summary.innerHTML = "";
     calculations.innerHTML =
       '<p class="subtle">The numerical derivation will appear when the inputs are valid.</p>';
     if (comparison) comparison.innerHTML = "";
   }
+  summary.hidden = summary.innerHTML === "";
 }
 function renderTest(test: StatisticalTest): void {
   element("#main").innerHTML = testPage(test, state.get(test));
@@ -58,6 +67,7 @@ function renderTest(test: StatisticalTest): void {
     select.addEventListener("change", () => {
       if (!isTail(select.value)) return;
       state.setTail(test, select.value);
+      element("#p-value-formula").innerHTML = pValueRow(test, select.value);
       update(test);
     });
   }

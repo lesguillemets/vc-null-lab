@@ -10,10 +10,13 @@ const LETTERS = {
     mu: "μ",
     nu: "ν",
     pi: "π",
+    theta: "θ",
     rho: "ρ",
     sigma: "σ",
+    varphi: "φ",
     chi: "χ",
     ell: "ℓ",
+    Gamma: "Γ",
     Delta: "Δ",
     Lambda: "Λ",
     Phi: "Φ",
@@ -31,6 +34,7 @@ const OPERATORS = {
     in: "∈",
     notin: "∉",
     subset: "⊂",
+    times: "×",
     perp: "⊥",
     Rightarrow: "⇒",
     Leftrightarrow: "⇔",
@@ -206,10 +210,19 @@ class Parser {
                 return { html: mo("|", ' lspace="0.28em" rspace="0.28em" stretchy="false"'), kind: "op" };
             case "sum":
                 return { html: mo("∑"), kind: "op", limits: true };
+            case "prod":
+                return { html: mo("∏"), kind: "op", limits: true };
             case "int":
                 return { html: mo("∫"), kind: "op" };
             case "frac":
                 return { html: `<mfrac>${this.argument()}${this.argument()}</mfrac>`, kind: "ord" };
+            case "binom":
+                return {
+                    html: row(fence("(", true) +
+                        `<mfrac linethickness="0">${this.argument()}${this.argument()}</mfrac>` +
+                        fence(")", true)),
+                    kind: "close",
+                };
             case "sqrt":
                 return { html: `<msqrt>${this.argument()}</msqrt>`, kind: "ord" };
             case "xrightarrow":
@@ -261,10 +274,12 @@ export function displayMath(tex) {
     })
         .join("");
 }
-/** Trusted authored prose containing `$…$` inline formulas. */
+/** Trusted authored prose containing `$…$` inline formulas.
+ * Adjacent brackets and punctuation stay on the same line as their formula.
+ */
 export function proseMath(text) {
-    return text
-        .split("$")
-        .map((part, i) => (i % 2 ? inlineMath(part) : part))
-        .join("");
+    return text.replace(/([(“]*)\$([^$]*)\$([.,;:?!)”]*)/g, (_, before, tex, after) => {
+        const math = inlineMath(tex);
+        return before || after ? `<span class="nowrap">${before}${math}${after}</span>` : math;
+    });
 }

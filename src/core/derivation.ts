@@ -1,4 +1,5 @@
 import { formatNumber as f } from "./statistics.js";
+import { texNumber } from "./summary.js";
 import type {
   CalculationStep,
   CalibrationResult,
@@ -28,9 +29,6 @@ interface ContinuousTailOptions {
   approximate?: boolean;
 }
 
-/** TeX symbols are also shown in the plain-text numerical evaluation. */
-const plainSymbol = (tex: string): string => tex.replace("^2", "²");
-
 /** Convert a symmetric or right-tail discrepancy reference into an explicit
  * probability statement. The formula changes with the selected alternative.
  */
@@ -40,11 +38,8 @@ export function continuousTailStep(
 ): CalculationStep {
   const tail = result.distribution.tail;
   const obs = String.raw`${observed}_{\text{obs}}`;
-  const plain = plainSymbol(variable);
-  const eq = approximate ? "≈" : "=";
   const relation = approximate ? String.raw`\approx` : "=";
   const probability = approximate ? String.raw`P_{\text{ref}}` : "P_0";
-  const numericalProbability = approximate ? "P_ref" : "P₀";
   const density = approximate ? String.raw`f_{\text{ref}}` : "f_0";
   const law = approximate
     ? "Using the approximate null reference"
@@ -54,15 +49,15 @@ export function continuousTailStep(
   let explanation: string;
   if (tail === "two") {
     formula = String.raw`p ${relation} ${probability}(|${variable}| \ge |${obs}|) = 2\int_{|${obs}|}^{\infty} ${density}(u)\,du`;
-    event = `${numericalProbability}(|${plain}| ≥ ${f(Math.abs(result.statistic))})`;
-    explanation = `${law}, imagine recalculating the statistic from fresh samples satisfying H₀. The null law is symmetric, so deviations in either direction at least as large in absolute value as the observation are equally relevant. Integrate both tails; by symmetry this is twice the upper-tail area.`;
+    event = String.raw`${probability}(|${variable}| \ge ${texNumber(Math.abs(result.statistic))})`;
+    explanation = `${law}, imagine recalculating the statistic from fresh samples satisfying $H_0$. The null law is symmetric, so deviations in either direction at least as large in absolute value as the observation are equally relevant. Integrate both tails; by symmetry this is twice the upper-tail area.`;
   } else if (tail === "less") {
     formula = String.raw`p ${relation} ${probability}(${variable} \le ${obs}) = \int_{-\infty}^{${obs}} ${density}(u)\,du`;
-    event = `${numericalProbability}(${plain} ≤ ${f(result.statistic)})`;
+    event = String.raw`${probability}(${variable} \le ${texNumber(result.statistic)})`;
     explanation = `${law}, values at or below the observed statistic are evidence in the selected lower-tail direction. The required probability is the area beneath the reference density to the left of that observation.`;
   } else {
     formula = String.raw`p ${relation} ${probability}(${variable} \ge ${obs}) = \int_{${obs}}^{\infty} ${density}(u)\,du`;
-    event = `${numericalProbability}(${plain} ≥ ${f(result.statistic)})`;
+    event = String.raw`${probability}(${variable} \ge ${texNumber(result.statistic)})`;
     explanation = `${law}, values at or above the observed statistic are at least as extreme in the direction being tested. The probability of obtaining such a statistic in a null repetition is the area under the reference density from the observation to infinity.`;
   }
   return step(
@@ -72,7 +67,7 @@ export function continuousTailStep(
         ? " The integral is exact for the reference law, but the reference law only approximates the finite-sample statistic."
         : ""),
     formula,
-    `p ${eq} ${event} = ${f(result.pValue)}`,
+    `$p ${relation} ${event} = ${texNumber(result.pValue)}$`,
   );
 }
 
@@ -91,17 +86,17 @@ export function asymmetricTailStep(
       "Choose the equal-tailed two-sided probability",
       "This reference distribution is asymmetric, so distance from its centre does not identify equally rare deviations. This test instead assigns equally small probability to both tails. Double the smaller of the two observed tail areas, capped at 1. The opposite shaded tail ends at the quantile having that same probability.",
       String.raw`p = \min(1, 2\min\{P_0(${variable} \le ${obs}), P_0(${variable} \ge ${obs})\})`,
-      `p = min(1, 2 min{${f(lower)}, ${f(upper)}}) = ${f(pValue)}`,
+      String.raw`$p = \min(1, 2\min\{${texNumber(lower)}, ${texNumber(upper)}\}) = ${texNumber(pValue)}$`,
     );
   }
-  const sign = tail === "less" ? "≤" : "≥";
+  const sign = tail === "less" ? String.raw`\le` : String.raw`\ge`;
   return step(
     "Choose the directional null probability",
     tail === "less"
-      ? "For the lower-tail alternative, small values of the statistic are evidence against H₀. Integrate the null density up to the observed value; the probability of the opposite tail does not enter."
-      : "For the upper-tail alternative, large values of the statistic are evidence against H₀. Integrate the null density from the observed value onwards; the probability of the opposite tail does not enter.",
-    `p = P_0(${variable} ${tail === "less" ? "\\le" : "\\ge"} ${obs})`,
-    `P₀(${variable} ${sign} ${f(statistic)}) = ${f(pValue)}`,
+      ? "For the lower-tail alternative, small values of the statistic are evidence against $H_0$. Integrate the null density up to the observed value; the probability of the opposite tail does not enter."
+      : "For the upper-tail alternative, large values of the statistic are evidence against $H_0$. Integrate the null density from the observed value onwards; the probability of the opposite tail does not enter.",
+    `p = P_0(${variable} ${sign} ${obs})`,
+    `$p = P_0(${variable} ${sign} ${texNumber(statistic)}) = ${texNumber(pValue)}$`,
   );
 }
 
@@ -165,14 +160,14 @@ export function discreteTailStep(
           .map((mass) => f(mass.x))
           .join(", ")}}`;
   const masses =
-    selected.length <= 6
-      ? selected.map((mass) => f(mass.p)).join(" + ")
-      : `sum of ${selected.length} selected probability masses`;
+    selected.length <= 3
+      ? `$p = ${selected.map((mass) => texNumber(mass.p)).join(" + ")} = ${texNumber(result.pValue)}$`
+      : `$p$ is the sum of these ${selected.length} probability masses: $p = ${texNumber(result.pValue)}$`;
   const count = assignments === undefined ? undefined : Math.round(result.pValue * assignments);
   const value =
     assignments === undefined
-      ? `Selected ${selected.length} of ${points.length} possible values: ${set}. p = ${masses} = ${f(result.pValue)}`
-      : `Selected ${count} of ${assignments} equally likely assignments. p = ${count}/${assignments} = ${f(result.pValue)}`;
+      ? `Selected ${selected.length} of ${points.length} possible values: ${set}. ${masses}`
+      : String.raw`Selected ${count} of ${assignments} equally likely assignments. $p = \frac{${count}}{${assignments}} = ${texNumber(result.pValue)}$`;
   const conditionOn = conditioning ? String.raw` \mid ${conditioning}` : "";
   return step(
     "Add the probabilities of outcomes at least as extreme",

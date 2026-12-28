@@ -46,16 +46,19 @@ export function selectDiscreteTail(
   centre: number,
   ordering: TwoSidedOrdering = "distance",
 ): { pValue: number; points: SelectedMass[] } {
-  const obs = points.find((point) => Math.abs(point.x - observed) < 1e-8);
+  // Allow for roundoff from summing up to 16 observations in a permutation.
+  // A wider tolerance can count genuinely different assignments as ties.
+  const tolerance = 64 * Number.EPSILON * Math.max(...points.map((point) => Math.abs(point.x)));
+  const obs = points.find((point) => Math.abs(point.x - observed) <= tolerance);
   const isTail = (point: ProbabilityMass): boolean => {
-    if (tail === "less") return point.x <= observed + 1e-8;
-    if (tail === "greater") return point.x >= observed - 1e-8;
+    if (tail === "less") return point.x <= observed + tolerance;
+    if (tail === "greater") return point.x >= observed - tolerance;
     if (ordering === "probability") {
       if (!obs)
         throw new Error("Observed statistic is missing from the discrete reference distribution.");
       return point.p <= obs.p * (1 + 1e-9);
     }
-    return Math.abs(point.x - centre) >= Math.abs(observed - centre) - 1e-8;
+    return Math.abs(point.x - centre) >= Math.abs(observed - centre) - tolerance;
   };
   const selected = points.map((point) => ({ ...point, tail: isTail(point) }));
   return {

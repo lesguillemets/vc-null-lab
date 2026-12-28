@@ -1,6 +1,6 @@
 # The Null Laboratory
 
-An interactive statistical reference covering 23 tests, with model assumptions, null hypotheses, derivations, worked numerical examples and null-distribution plots.
+An interactive reference on where p-values come from. For each of 23 tests it shows what is assumed, what the null hypothesis is, what counts as extreme, and how the probability of such results is calculated, with worked numerical examples and null-distribution plots. The overview sorts the tests by their kind of calculation (the `method` field): a sum, a share of arrangements, an integral, or an approximation.
 
 This version uses strict TypeScript, native ES modules, vanilla DOM APIs, HTML and CSS. There are no runtime dependencies, frameworks, bundlers, network requests or collected data. TypeScript and Biome are the only direct development dependencies; both are pinned with an npm lockfile.
 
@@ -43,6 +43,7 @@ src/
 │   ├── statistics.ts        # means, sample variances, ranks and parsing
 │   ├── exact.ts             # exact rank distributions and discrete tail selection
 │   ├── calibration.ts       # reusable p-value calculations
+│   ├── summary.ts           # helpers for the short account of a p-value
 │   └── derivation.ts        # symbolic worked steps and tail interpretations
 ├── tests/
 │   ├── index.ts             # catalogue
@@ -73,7 +74,7 @@ tests/                       # Node.js test suite
 └── fixtures/v0.1-results.json
 ```
 
-Statistical tests are defined with `defineTest`. The field-schema keys and field types determine the types of the inputs received by each test's `compute` function. Input strings are validated at one boundary, and each calculation returns a typed statistic, p-value, null distribution and worked steps. Each step has a probabilistic explanation, a symbolic formula (authored in a small TeX subset and rendered as MathML), and a live numerical evaluation (escaped text). The tail helpers generate the appropriate probability event for the selected alternative and discrete or continuous null law. Plots narrow the reference distribution using its `kind` field.
+Statistical tests are defined with `defineTest`. The field-schema keys and field types determine the types of the inputs received by each test's `compute` function. Input strings are validated at one boundary, and each calculation returns a typed statistic, p-value, null distribution and worked steps. Each step has a probabilistic explanation, a symbolic formula (authored in a small TeX subset and rendered as MathML), and a live numerical evaluation (escaped text). Each result also carries a `summary`, a short account of the assumptions, of the null hypothesis, of what counts as extreme, and of what is being calculated, each stated in general symbols and then evaluated for the live data; it is shown first, with the worked steps collapsed below it. The tail helpers generate the appropriate probability event for the selected alternative and discrete or continuous null law. Plots narrow the reference distribution using its `kind` field.
 
 ## Tests and numerical scope
 

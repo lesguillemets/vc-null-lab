@@ -419,6 +419,103 @@ main {
   font-weight: 650;
   line-height: 1.3;
 }
+.calc summary {
+  cursor: pointer;
+  color: var(--teal-dark);
+}
+.calc:not([open]) > summary {
+  margin: 0;
+}
+.glance {
+  background: #f4f8f5;
+}
+.glance h4 {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.glance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  gap: 14px 28px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.glance p {
+  margin: 0 0 6px;
+}
+.glance ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.glance li {
+  margin: 3px 0;
+}
+.glance-formulas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.glance .equation {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .glance-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#summary p {
+  max-width: 76ch;
+  margin-bottom: 8px;
+}
+#summary h3 {
+  margin: 20px 0 6px;
+  font-size: 1.08rem;
+}
+#summary .reading {
+  font-size: 1.12rem;
+}
+#summary ol {
+  padding-left: 1.4rem;
+  margin: 0;
+}
+#summary li {
+  margin-bottom: 14px;
+}
+#summary li::marker {
+  color: var(--teal-dark);
+  font-weight: 650;
+}
+#summary .equation {
+  padding: 6px 15px;
+  border-left: 3px solid #8ab8a2;
+}
+#summary .with-data {
+  padding: 5px 15px 0 18px;
+  overflow-x: auto;
+}
+#summary .with-data .worked-label {
+  margin: 0;
+}
+#summary details {
+  margin: 8px 0 0 18px;
+}
+#summary details > summary {
+  font-size: 0.93rem;
+}
+#summary details .with-data {
+  margin-bottom: 12px;
+}
+#summary details[open] > summary {
+  margin-bottom: 8px;
+}
+#summary .extreme {
+  border-color: var(--tail);
+  color: var(--tail);
+}
 .walkthrough-intro {
   color: var(--muted);
   font-size: 0.95rem;
@@ -484,6 +581,12 @@ main {
 math {
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math, serif;
 }
+.nowrap {
+  white-space: nowrap;
+}
+.numeric math {
+  math-style: normal;
+}
 .math-line {
   display: flex;
   flex-wrap: wrap;
@@ -497,9 +600,9 @@ math {
 }
 .calc .numeric {
   font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, monospace;
   color: var(--teal-dark);
   overflow-wrap: anywhere;
+  overflow-x: auto;
   line-height: 1.6;
   font-size: 0.93rem;
 }
@@ -518,11 +621,6 @@ math {
   .equation {
     font-size: 1.03rem;
   }
-}
-.sections {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
 }
 .section {
   border-bottom: 1px solid var(--line);
@@ -590,11 +688,15 @@ math {
 .hero {
   padding: 26px 0 20px;
 }
+#main > h2,
+.section > h2 {
+  margin-top: 30px;
+}
 .overview-framework {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
   gap: 12px;
-  margin: 20px 0 28px;
+  margin: 20px 0;
 }
 .overview-framework article {
   background: #fff;
@@ -608,10 +710,19 @@ math {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.overview-framework .example {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.group .equation {
+  margin: 0 0 14px;
+}
 .group {
   margin: 28px 0;
 }
-.group h2 {
+.group h3 {
   font-size: 1.5rem;
 }
 .mobile {

@@ -2,7 +2,7 @@ import { TAILS } from "../core/types.js";
 import { getTest } from "../tests/index.js";
 import { errorMessage, escapeHtml } from "./html.js";
 import { isCoinTest, LabState } from "./state.js";
-import { coinComparison, navigation, overview, resultView, testPage } from "./views.js";
+import { coinComparison, navigation, overview, pValueRow, resultView, testPage } from "./views.js";
 function element(selector) {
     const value = document.querySelector(selector);
     if (!value)
@@ -19,23 +19,32 @@ function renderNavigation() {
 }
 function update(test) {
     const result = element("#result");
-    const calculations = element("#calc");
+    const summary = element("#summary");
+    const calculations = element("#steps");
     const comparison = document.querySelector("#coin-compare");
     try {
         const current = state.get(test);
         const view = resultView(test.calculate(current.inputs, current.tail));
         result.innerHTML = view.html;
+        // Keep the reader's opened steps open while the numbers change.
+        const open = [...summary.querySelectorAll("details")].map((details) => details.open);
+        summary.innerHTML = view.summary;
+        summary.querySelectorAll("details").forEach((details, i) => {
+            details.open = open[i] ?? false;
+        });
         calculations.innerHTML = view.steps;
         if (comparison && isCoinTest(test.id))
             comparison.innerHTML = coinComparison(test, current);
     }
     catch (error) {
         result.innerHTML = `<div class="error">${escapeHtml(errorMessage(error))}</div>`;
+        summary.innerHTML = "";
         calculations.innerHTML =
             '<p class="subtle">The numerical derivation will appear when the inputs are valid.</p>';
         if (comparison)
             comparison.innerHTML = "";
     }
+    summary.hidden = summary.innerHTML === "";
 }
 function renderTest(test) {
     element("#main").innerHTML = testPage(test, state.get(test));
@@ -60,6 +69,7 @@ function renderTest(test) {
             if (!isTail(select.value))
                 return;
             state.setTail(test, select.value);
+            element("#p-value-formula").innerHTML = pValueRow(test, select.value);
             update(test);
         });
     }

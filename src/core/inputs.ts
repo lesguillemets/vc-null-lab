@@ -1,4 +1,4 @@
-import type { Tail, TestGroup, TestResult } from "./types.js";
+import type { CalculationMethod, Tail, TestGroup, TestResult } from "./types.js";
 
 interface BaseField<K extends string, V> {
   readonly key: K;
@@ -42,10 +42,11 @@ export function textField<K extends string>(
 }
 
 /** Explanations and inputs; no DOM dependencies. Formulas use the TeX subset of ui/math.ts;
- * the hypotheses are prose with `$…$` formulas; other prose is trusted HTML. */
+ * all other prose is trusted HTML with `$…$` formulas, except the plain-text names and question. */
 export interface TestMetadata {
   readonly id: string;
   readonly group: TestGroup;
+  readonly method: CalculationMethod;
   readonly name: string;
   readonly short: string;
   readonly badge: string;
@@ -59,7 +60,8 @@ export interface TestMetadata {
   readonly statisticFormula: string;
   readonly derivation: string;
   readonly distributionFormula: string;
-  readonly pValueFormula: string;
+  /** One formula per alternative, or a single one for right-tail discrepancy tests. */
+  readonly pValueFormula: string | Readonly<Record<Tail, string>>;
   readonly note: string;
 }
 interface TestSpec<F extends readonly Field[]> extends TestMetadata {
