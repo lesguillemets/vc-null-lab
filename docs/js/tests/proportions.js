@@ -124,7 +124,7 @@ export const proportionsTests = [
             const { p1, p2, p, n1, n2 } = coins(v);
             check(p > 0 && p < 1, "The pooled MLE is on the boundary; the z statistic is undefined.");
             const se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2)), r = normalReference((p1 - p2) / se, tail);
-            const { closeness, region, regionValue, area, areaValue } = symmetricRegion(r.statistic, tail, "Z", String.raw `z_{\text{obs}}`, String.raw `\phi`);
+            const { closeness, region, regionValue, area, areaValue } = symmetricRegion(r.statistic, tail, "Z", String.raw `z_{\text{obs}}`, String.raw `\varphi`);
             return {
                 ...r,
                 summary: {
@@ -133,7 +133,7 @@ export const proportionsTests = [
                     extreme: block(`$Z$ is the difference between the two proportions of heads, in units of its standard error. The standard error is estimated from $\\tilde{\\theta}$, the proportion of heads in all tosses together. A result is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`, String.raw `Z = \frac{\hat{\theta}_1-\hat{\theta}_2}{\sqrt{\tilde{\theta}(1-\tilde{\theta})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} \quad ${region}`, String.raw `\hat{\theta}_1 = ${texShort(p1)} \quad \hat{\theta}_2 = ${texShort(p2)} \quad \tilde{\theta} = ${texShort(p)} \quad z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`),
                     calculation: [
                         twoCoinSum(region, " If all tosses give the same side, $Z$ is $0/0$; the two proportions are then equal, so we count it as 0."),
-                        block("We do not know $\\theta$, but for large $n_1$ and $n_2$ we do not need it. Each proportion is an average of many independent tosses, so by the central limit theorem it is close to normal, and so is their difference. Under $H_0$ the difference is centred at 0, and dividing by its standard error makes the spread 1. The bars of the sum then follow the standard normal curve, whatever $\\theta$ is.", String.raw `\phi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`),
+                        block("We do not know $\\theta$, but for large $n_1$ and $n_2$ we do not need it. Each proportion is an average of many independent tosses, so by the central limit theorem it is close to normal, and so is their difference. Under $H_0$ the difference is centred at 0, and dividing by its standard error makes the spread 1. The bars of the sum then follow the standard normal curve, whatever $\\theta$ is.", String.raw `\varphi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`),
                         block("So we replace the sum by the area under this curve over the extreme region, shown in red in the plot.", String.raw `p \approx ${area}`, String.raw `p \approx ${areaValue} \approx ${texShort(r.pValue)}`),
                     ],
                 },
@@ -266,8 +266,8 @@ export const proportionsTests = [
                         block("For large $n_1$ and $n_2$, $\\log L$ is close to a parabola around its peak. $G^2$ is then close to the square of the $Z$ in the two-proportion test, and $Z$ is close to standard normal. So $G^2$ behaves like the square of a standard normal variable. Its density is called $\\chi^2$ with 1 degree of freedom.", String.raw `f_1(u) = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2} \quad u > 0`, undefined, {
                             title: "Show how squaring gives this curve",
                             blocks: [
-                                block("Let $\\phi$ be the standard normal density. $Z^2$ is at most $u$ exactly when $Z$ is between $-\\sqrt{u}$ and $\\sqrt{u}$:", String.raw `P(Z^2 \le u) = 2\int_0^{\sqrt{u}} \phi(v)\,dv`),
-                                block("Differentiate with respect to $u$:", String.raw `f_1(u) = 2\phi(\sqrt{u}) \times \frac{1}{2\sqrt{u}} = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2}`),
+                                block("Let $\\varphi$ be the standard normal density. $Z^2$ is at most $u$ exactly when $Z$ is between $-\\sqrt{u}$ and $\\sqrt{u}$:", String.raw `P(Z^2 \le u) = 2\int_0^{\sqrt{u}} \varphi(v)\,dv`),
+                                block("Differentiate with respect to $u$:", String.raw `f_1(u) = 2\varphi(\sqrt{u}) \times \frac{1}{2\sqrt{u}} = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2}`),
                             ],
                         }),
                         block("So we replace the sum by the area under this curve over the extreme region, shown in red in the plot.", String.raw `p \approx \int_{g^2_{\text{obs}}}^{\infty} f_1(u)\,du`, String.raw `p \approx \int_{${texShort(r.statistic)}}^{\infty} f_1(u)\,du \approx ${texShort(r.pValue)}`),

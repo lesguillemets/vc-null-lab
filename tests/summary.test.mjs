@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { chiSquareDensity, fDensity, studentDensity } from "../docs/js/core/distributions.js";
 import { defaultInputs } from "../docs/js/core/inputs.js";
 import { share, tailConditions, texNumber } from "../docs/js/core/summary.js";
 import { TAILS } from "../docs/js/core/types.js";
 import { getTest } from "../docs/js/tests/index.js";
+import { chiSquareCurve, fCurve, studentCurve } from "../docs/js/tests/summaries.js";
 import { resultView } from "../docs/js/ui/views.js";
 
 const run = (id, inputs, tail) => {
@@ -51,6 +53,18 @@ test("summaries render for every tail and for boundary data", () => {
     ["coin-lrt", {}],
     ["coin-lrt", { x1: "15", x2: "15" }],
     ["coin-lrt", { x1: "0", x2: "0" }],
+    ["one-z", {}],
+    ["one-z", { sigma: "0.00001", mu: "-5" }],
+    ["paired", {}],
+    ["welch", {}],
+    ["welch", { a: "1,1,1", b: "2,3" }],
+    ["pooled", {}],
+    ["variance", {}],
+    ["variance", { a: "5,5,5" }],
+    ["variance", { a: "5,6" }],
+    ["f-variance", {}],
+    ["f-variance", { a: "1,2", b: "1,2,3,4" }],
+    ["anova", {}],
   ];
   for (const [id, inputs] of cases) {
     for (const tail of TAILS) {
@@ -68,6 +82,13 @@ test("the general formulas do not depend on the data, only the evaluations do", 
     ["binomial", { n: "12", x: "3", p0: "0.3" }],
     ["two-prop", { n1: "12", x1: "3", n2: "9", x2: "7" }],
     ["coin-lrt", { n1: "12", x1: "3", n2: "9", x2: "7" }],
+    ["one-z", { n: "9", m: "4.7", mu: "4", sigma: "2" }],
+    ["paired", { a: "1,2,3,5", b: "2,2,5,4", mu: "1" }],
+    ["welch", { a: "1,2,4", b: "3,5,6,9" }],
+    ["pooled", { a: "1,2,4", b: "3,5,6,9" }],
+    ["variance", { a: "1,2,4", sigma: "2" }],
+    ["f-variance", { a: "1,2,4", b: "3,5,6,9" }],
+    ["anova", { a: "1,2,4", b: "3,5,6,9", c: "2,2,3" }],
   ]) {
     for (const tail of TAILS) {
       const blocks = [{}, inputs].map((data) => {
@@ -94,4 +115,62 @@ test("a density that is unbounded at 0 does not flatten the plotted tail", () =>
   assert.ok(Math.max(...heights) > 60, "The shaded tail is visible");
   assert.match(html, /cut off at the top/);
   assert.doesNotMatch(resultView(run("one-t", {}, "two")).html, /cut off at the top/);
+});
+
+test("the printed reference curves are the densities behind the p-values", () => {
+  /** Evaluate the printed TeX of a density at u. */
+  const evaluate = (tex, u) =>
+    tex
+      .split(String.raw`(u) \approx `)[1]
+      .replace(String.raw`\left`, String.raw`\,\left`)
+      .split(String.raw`\,`)
+      .filter((factor) => factor.trim() !== "")
+      .map((factor) => {
+        if (factor === "e^{-u/2}") return Math.exp(-u / 2);
+        if (factor === "u") return u;
+        const power = factor.match(/^u\^\{(.*)\}$/);
+        if (power) return u ** Number(power[1]);
+        const bracket = factor.match(
+          /^\\left\(1\+\\frac\{(?:u\^2|(\d+)u)\}\{(.*)\}\\right\)\^\{(.*)\}$/,
+        );
+        if (bracket) {
+          const [, slope, df, exponent] = bracket;
+          return (1 + (slope ? slope * u : u * u) / df) ** Number(exponent);
+        }
+        const value = Number(factor.replace(/ \\times 10\^\{(.*)\}/, "e$1"));
+        assert.ok(Number.isFinite(value), `Unread factor: ${factor}`);
+        return value;
+      })
+      .reduce((product, factor) => product * factor, 1);
+  const close = (a, b, label) => assert.ok(Math.abs(a / b - 1) < 0.006, `${label}: ${a} ≠ ${b}`);
+  for (const u of [0.4, 1.7, 3]) {
+    for (const df of [1, 5, 9.75, 30])
+      close(evaluate(studentCurve("", df).value, u), studentDensity(u, df), `t ${df}`);
+    for (const df of [1, 2, 4, 7])
+      close(evaluate(chiSquareCurve("", df).value, u), chiSquareDensity(u, df), `chi ${df}`);
+    for (const [a, b] of [
+      [5, 5],
+      [2, 15],
+      [4, 9],
+      [1, 3],
+    ])
+      close(evaluate(fCurve("", a, b).value, u), fDensity(u, a, b), `F ${a},${b}`);
+  }
+});
+
+test("equal-tailed regions cut off the same area on both sides", () => {
+  for (const id of ["variance", "f-variance"]) {
+    const { summary, distribution, pValue, statistic } = run(id, {}, "two");
+    const [low, high] = distribution.cuts;
+    assert.ok(Math.min(Math.abs(low - statistic), Math.abs(high - statistic)) < 1e-6);
+    const area = (from, to) => {
+      const h = (to - from) / 20000;
+      let total = 0;
+      for (let i = 0; i < 20000; i++) total += distribution.pdf(from + (i + 0.5) * h) * h;
+      return total;
+    };
+    assert.ok(Math.abs(area(0, low) - pValue / 2) < 1e-4, id);
+    assert.ok(Math.abs(1 - area(0, high) - pValue / 2) < 1e-4, id);
+    assert.match(summary.extreme.value, /or/);
+  }
 });

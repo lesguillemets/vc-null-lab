@@ -208,7 +208,7 @@ export const proportionsTests = [
         tail,
         "Z",
         String.raw`z_{\text{obs}}`,
-        String.raw`\phi`,
+        String.raw`\varphi`,
       );
       return {
         ...r,
@@ -227,7 +227,7 @@ export const proportionsTests = [
             ),
             block(
               "We do not know $\\theta$, but for large $n_1$ and $n_2$ we do not need it. Each proportion is an average of many independent tosses, so by the central limit theorem it is close to normal, and so is their difference. Under $H_0$ the difference is centred at 0, and dividing by its standard error makes the spread 1. The bars of the sum then follow the standard normal curve, whatever $\\theta$ is.",
-              String.raw`\phi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`,
+              String.raw`\varphi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`,
             ),
             block(
               "So we replace the sum by the area under this curve over the extreme region, shown in red in the plot.",
@@ -457,12 +457,12 @@ export const proportionsTests = [
                 title: "Show how squaring gives this curve",
                 blocks: [
                   block(
-                    "Let $\\phi$ be the standard normal density. $Z^2$ is at most $u$ exactly when $Z$ is between $-\\sqrt{u}$ and $\\sqrt{u}$:",
-                    String.raw`P(Z^2 \le u) = 2\int_0^{\sqrt{u}} \phi(v)\,dv`,
+                    "Let $\\varphi$ be the standard normal density. $Z^2$ is at most $u$ exactly when $Z$ is between $-\\sqrt{u}$ and $\\sqrt{u}$:",
+                    String.raw`P(Z^2 \le u) = 2\int_0^{\sqrt{u}} \varphi(v)\,dv`,
                   ),
                   block(
                     "Differentiate with respect to $u$:",
-                    String.raw`f_1(u) = 2\phi(\sqrt{u}) \times \frac{1}{2\sqrt{u}} = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2}`,
+                    String.raw`f_1(u) = 2\varphi(\sqrt{u}) \times \frac{1}{2\sqrt{u}} = \frac{1}{\sqrt{2\pi u}}\,e^{-u/2}`,
                   ),
                 ],
               },

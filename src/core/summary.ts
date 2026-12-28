@@ -32,14 +32,15 @@ export function share(p: number): string {
   return `about ${Number((100 * p).toPrecision(2))}%`;
 }
 
-/** The selected counts of a discrete reference as conditions on `k`: none if all are selected. */
-export function tailConditions(points: readonly SelectedMass[]): string[] {
+/** The selected points of a discrete reference as conditions: none if all are selected. */
+export function tailConditions(points: readonly SelectedMass[], variable = "k"): string[] {
   const first = points.findIndex((point) => !point.tail);
   if (first < 0) return [];
   const last = points.findLastIndex((point) => !point.tail);
   const conditions: string[] = [];
-  if (first > 0) conditions.push(String.raw`k \le ${points[first - 1].x}`);
-  if (last < points.length - 1) conditions.push(String.raw`k \ge ${points[last + 1].x}`);
+  if (first > 0) conditions.push(String.raw`${variable} \le ${texNumber(points[first - 1].x)}`);
+  if (last < points.length - 1)
+    conditions.push(String.raw`${variable} \ge ${texNumber(points[last + 1].x)}`);
   return conditions;
 }
 /** The selected counts as one TeX condition, such as `k \le 5 \text{ or } k \ge 15`. */

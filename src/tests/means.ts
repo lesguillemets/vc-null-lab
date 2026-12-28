@@ -24,6 +24,7 @@ import {
 } from "../core/statistics.js";
 import { block, share, symmetricRegion, texNumber, texShort } from "../core/summary.js";
 import { threeGroupFields, twoSampleFields } from "./shared.js";
+import { areaStep, chiSquareCurve, equalTailedRegion, fCurve, studentCurve } from "./summaries.js";
 export const meansTests = [
   defineTest({
     id: "one-z",
@@ -57,8 +58,41 @@ export const meansTests = [
     compute(v, tail) {
       const se = v.sigma / Math.sqrt(v.n),
         r = normalReference((v.m - v.mu) / se, tail);
+      const { closeness, region, regionValue, area, areaValue } = symmetricRegion(
+        r.statistic,
+        tail,
+        "Z",
+        String.raw`z_{\text{obs}}`,
+        String.raw`\varphi`,
+        String.raw`\varphi`,
+      );
+      const mu = texNumber(v.mu);
       return {
         ...r,
+        summary: {
+          reading: `If the true mean were $${mu}$, ${share(r.pValue)} of samples of this size would give a $z$ ${closeness}.`,
+          assumptions: block(
+            "The $n$ observations are independent draws from one normal distribution. Its mean is $\\mu_0$: that is $H_0$. Its standard deviation $\\sigma$ is known in advance, not estimated from this sample.",
+            undefined,
+            String.raw`n = ${v.n} \quad \mu_0 = ${mu} \quad \sigma = ${texNumber(v.sigma)}`,
+          ),
+          extreme: block(
+            `$Z$ is the distance of the sample mean from $\\mu_0$, in units of its standard deviation $\\sigma/\\sqrt{n}$. A sample is at least as extreme if its $Z$ is ${closeness}, $z_{\\text{obs}}$.`,
+            String.raw`Z = \frac{\bar{X}-\mu_0}{\sigma/\sqrt{n}} \quad ${region}`,
+            String.raw`z_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            block(
+              "The p-value is the probability that a new sample drawn under $H_0$ is extreme. The draws are independent, so the density of a whole sample is the product of the normal densities $f_0$ of its values. We integrate it over all extreme samples.",
+              String.raw`p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_n)\,dx_1 \ldots dx_n`,
+            ),
+            block(
+              "Only the sample mean decides whether a sample is extreme. A sum of independent normal variables is again normal, so under $H_0$ the sample mean is normal with mean $\\mu_0$ and variance $\\sigma^2/n$. Then $Z$ is standard normal, the curve in the plot.",
+              String.raw`\bar{X} \sim N\left(\mu_0,\frac{\sigma^2}{n}\right) \quad \Rightarrow Z \sim N(0,1) \quad \varphi(u) = \frac{1}{\sqrt{2\pi}}\,e^{-u^2/2}`,
+            ),
+            areaStep(area, areaValue, r.pValue),
+          ],
+        },
         steps: [
           step(
             "Derive the law of the sample mean assuming H₀",
@@ -220,8 +254,41 @@ export const meansTests = [
         s = Math.sqrt(variance(d));
       check(s > 0, "Differences must have positive variance.");
       const r = studentReference((m - v.mu) / (s / Math.sqrt(n)), n - 1, tail);
+      const { closeness, region, regionValue, area, areaValue } = symmetricRegion(
+        r.statistic,
+        tail,
+        "T",
+        String.raw`t_{\text{obs}}`,
+        String.raw`f_{\nu}`,
+        `f_{${n - 1}}`,
+      );
+      const delta = texNumber(v.mu);
       return {
         ...r,
+        summary: {
+          reading: `If the true mean change were $${delta}$, ${share(r.pValue)} of samples of this many pairs would give a $t$ ${closeness}.`,
+          assumptions: block(
+            "Each pair gives one difference $D_i = B_i-A_i$. The $n$ differences are independent draws from one normal distribution. Its mean is $\\delta_0$: that is $H_0$. Its standard deviation $\\sigma_D$ can be anything. The two values within a pair may be related.",
+            undefined,
+            String.raw`n = ${n} \quad \delta_0 = ${delta}`,
+          ),
+          extreme: block(
+            `$T$ is the distance of the mean difference from $\\delta_0$, in units of its estimated standard error. A sample is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
+            String.raw`T = \frac{\bar{D}-\delta_0}{S_D/\sqrt{n}} \quad ${region}`,
+            String.raw`\bar{d} = ${texShort(m)} \quad s_D = ${texShort(s)} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            block(
+              "Once the differences are formed, this is the one-sample $t$-test. The p-value is the probability that new differences drawn under $H_0$ are extreme: the product of their normal densities $f_0$, integrated over all extreme samples.",
+              String.raw`p = \int \ldots \int_{${region}} f_0(d_1) \ldots f_0(d_n)\,dd_1 \ldots dd_n`,
+            ),
+            studentCurve(
+              "Only $T$ decides whether a sample is extreme, so we first collect the samples with the same $T$. This leaves the density of $T$ alone: the $t$ distribution with $\\nu = n-1$ degrees of freedom, the curve in the plot. It is the same whatever $\\sigma_D$ is.",
+              n - 1,
+            ),
+            areaStep(area, areaValue, r.pValue),
+          ],
+        },
         steps: [
           step(
             "Convert paired observations into independent sampling units",
@@ -282,8 +349,42 @@ export const meansTests = [
       check(se > 0, "The combined standard error must be positive.");
       const df = (a + b) ** 2 / ((a * a) / (n - 1) + (b * b) / (m - 1)),
         r = studentReference((mean(x) - mean(y)) / se, df, tail);
+      const { closeness, region, regionValue, area, areaValue } = symmetricRegion(
+        r.statistic,
+        tail,
+        "T",
+        String.raw`t_{\text{obs}}`,
+        String.raw`f_{\nu}`,
+        `f_{${texShort(df)}}`,
+      );
       return {
         ...r,
+        summary: {
+          reading: `If the two true means were equal, ${share(r.pValue)} of samples of these sizes would give a $t$ ${closeness}, according to Welch’s approximation.`,
+          assumptions: block(
+            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions. The two means are equal: that is $H_0$. The standard deviations $\\sigma_1$ and $\\sigma_2$ can be anything and need not be equal.",
+            undefined,
+            String.raw`n_1 = ${n} \quad n_2 = ${m}`,
+          ),
+          extreme: block(
+            `$T$ is the difference between the sample means, in units of its estimated standard error. Each sample contributes its own variance. A result is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
+            String.raw`T = \frac{\bar{X}-\bar{Y}}{\sqrt{\frac{S_1^2}{n_1}+\frac{S_2^2}{n_2}}} \quad ${region}`,
+            String.raw`\bar{x}-\bar{y} = ${texShort(mean(x) - mean(y))} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            block(
+              "The probability we want is that new samples drawn under $H_0$ are extreme: the product of the normal densities $f_1$ of sample A and $f_2$ of sample B, integrated over all extreme pairs of samples.",
+              String.raw`P_0(${region}) = \int \ldots \int_{${region}} f_1(x_1) \ldots f_1(x_{n_1})\,f_2(y_1) \ldots f_2(y_{n_2})\,dx_1 \ldots dy_{n_2}`,
+            ),
+            block(
+              "Unlike in the one-sample test, this value depends on the unknown ratio $\\sigma_1/\\sigma_2$, so no single curve gives it exactly. Welch’s test uses a $t$ distribution as an approximation. Its degrees of freedom $\\nu$ are chosen so that the estimated variance in the denominator has about the right mean and spread, with $s_1^2$ and $s_2^2$ in place of the unknown variances.",
+              String.raw`\nu = \frac{\left(\frac{s_1^2}{n_1}+\frac{s_2^2}{n_2}\right)^2}{\frac{(s_1^2/n_1)^2}{n_1-1}+\frac{(s_2^2/n_2)^2}{n_2-1}}`,
+              String.raw`\nu \approx ${texShort(df)}`,
+            ),
+            studentCurve("The curve in the plot is the $t$ distribution with this $\\nu$.", df),
+            areaStep(area, areaValue, r.pValue, String.raw`\approx`),
+          ],
+        },
         steps: [
           step(
             "Find the contrast and its unknown population variance",
@@ -355,8 +456,40 @@ export const meansTests = [
         se = Math.sqrt(sp * (1 / n + 1 / m));
       check(se > 0, "The pooled variance must be positive.");
       const r = studentReference((mean(x) - mean(y)) / se, df, tail);
+      const { closeness, region, regionValue, area, areaValue } = symmetricRegion(
+        r.statistic,
+        tail,
+        "T",
+        String.raw`t_{\text{obs}}`,
+        String.raw`f_{\nu}`,
+        `f_{${df}}`,
+      );
       return {
         ...r,
+        summary: {
+          reading: `If the two true means were equal, ${share(r.pValue)} of samples of these sizes would give a $t$ ${closeness}.`,
+          assumptions: block(
+            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions with the same standard deviation $\\sigma$, which can be anything. The two means are also equal: that is $H_0$.",
+            undefined,
+            String.raw`n_1 = ${n} \quad n_2 = ${m}`,
+          ),
+          extreme: block(
+            `$T$ is the difference between the sample means, in units of its estimated standard error. $S_p$ estimates the common $\\sigma$ from the spread within both samples. A result is at least as extreme if its $T$ is ${closeness}, $t_{\\text{obs}}$.`,
+            String.raw`T = \frac{\bar{X}-\bar{Y}}{S_p\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}} \quad S_p^2 = \frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2} \quad ${region}`,
+            String.raw`\bar{x}-\bar{y} = ${texShort(mean(x) - mean(y))} \quad s_p = ${texShort(Math.sqrt(sp))} \quad t_{\text{obs}} = ${texShort(r.statistic)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            block(
+              "Under $H_0$ all $n_1+n_2$ values come from the same normal density $f_0$. The p-value is the probability that new samples are extreme: the product of these densities, integrated over all extreme pairs of samples.",
+              String.raw`p = \int \ldots \int_{${region}} f_0(x_1) \ldots f_0(x_{n_1})\,f_0(y_1) \ldots f_0(y_{n_2})\,dx_1 \ldots dy_{n_2}`,
+            ),
+            studentCurve(
+              "Only $T$ decides whether a result is extreme, so we first collect the results with the same $T$. This leaves the density of $T$ alone: the $t$ distribution with $\\nu = n_1+n_2-2$ degrees of freedom, the curve in the plot. It is the same whatever the common mean and $\\sigma$ are.",
+              df,
+            ),
+            areaStep(area, areaValue, r.pValue),
+          ],
+        },
         steps: [
           step(
             "Determine the sampling law of the mean contrast",
@@ -422,12 +555,22 @@ export const meansTests = [
         d = n - 1,
         q = (d * s2) / v.sigma ** 2;
       const range: [number, number] = [0, Math.max(8, d + 4 * Math.sqrt(2 * d))];
-      const { lower, upper, pValue, cuts } = asymmetricTails(
+      const tails = asymmetricTails(
         q,
         tail,
         (x) => regularisedGammaP(d / 2, x / 2),
         (x) => regularisedGammaQ(d / 2, x / 2),
         range[1],
+      );
+      const { lower, upper, pValue, cuts } = tails;
+      const { closeness, rule, region, regionValue, area, areaValue } = equalTailedRegion(
+        q,
+        tail,
+        tails,
+        "Q",
+        String.raw`q_{\text{obs}}`,
+        "q",
+        String.raw`f_{\nu}`,
       );
       return {
         statistic: q,
@@ -440,6 +583,30 @@ export const meansTests = [
           range,
           tail,
           cuts,
+        },
+        summary: {
+          reading: `If the true standard deviation were $${texNumber(v.sigma)}$, ${share(pValue)} of samples of this size would give a $Q$ ${closeness}.`,
+          assumptions: block(
+            "The $n$ observations are independent draws from one normal distribution. Its standard deviation is $\\sigma_0$: that is $H_0$. Its mean $\\mu$ can be anything. Normality matters here even for large samples.",
+            undefined,
+            String.raw`n = ${n} \quad \sigma_0 = ${texNumber(v.sigma)}`,
+          ),
+          extreme: block(
+            `$Q$ is the sum of squared deviations from the sample mean, in units of $\\sigma_0^2$. ${rule}`,
+            String.raw`Q = \frac{\sum_i (X_i-\bar{X})^2}{\sigma_0^2} = \frac{(n-1)S^2}{\sigma_0^2} \quad ${region}`,
+            String.raw`q_{\text{obs}} = ${texShort(q)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            block(
+              "The p-value is the probability that a new sample drawn under $H_0$ is extreme: the product of the normal densities $f_0$ of its values, integrated over all extreme samples.",
+              String.raw`p = \int \ldots \int_{\text{extreme}} f_0(x_1) \ldots f_0(x_n)\,dx_1 \ldots dx_n`,
+            ),
+            chiSquareCurve(
+              "Only $Q$ decides whether a sample is extreme. With the true mean $\\mu$ in place of $\\bar{X}$, $Q$ would be a sum of $n$ squared independent standard normal variables. Using $\\bar{X}$ ties the deviations together, since they must add up to 0, and leaves a sum of $\\nu = n-1$ such squares. Its density is the $\\chi^2$ distribution with $\\nu$ degrees of freedom, the curve in the plot.",
+              d,
+            ),
+            areaStep(area, areaValue, pValue),
+          ],
         },
         steps: [
           step(
@@ -499,17 +666,52 @@ export const meansTests = [
       check(s1 > 0 && s2 > 0, "Both sample variances must be positive.");
       const q = s1 / s2;
       const r = fReference(q, a, b);
-      const { lower, upper, pValue, cuts } = asymmetricTails(
+      const tails = asymmetricTails(
         q,
         tail,
         (x) => fSurvival(1 / x, b, a),
         (x) => fSurvival(x, a, b),
         5,
       );
+      const { lower, upper, pValue, cuts } = tails;
+      const { closeness, rule, region, regionValue, area, areaValue } = equalTailedRegion(
+        q,
+        tail,
+        tails,
+        "F",
+        String.raw`f_{\text{obs}}`,
+        "f",
+        "f",
+      );
       return {
         ...r,
         pValue,
         distribution: { ...r.distribution, tail, cuts },
+        summary: {
+          reading: `If the two true variances were equal, ${share(pValue)} of samples of these sizes would give an $F$ ${closeness}.`,
+          assumptions: block(
+            "The $n_1$ values in sample A and the $n_2$ values in sample B are independent draws from two normal distributions. Their variances are equal: that is $H_0$. The two means and the common variance can be anything. Normality matters here even for large samples.",
+            undefined,
+            String.raw`n_1 = ${a + 1} \quad n_2 = ${b + 1}`,
+          ),
+          extreme: block(
+            `$F$ is the ratio of the two sample variances. ${rule}`,
+            String.raw`F = \frac{S_1^2}{S_2^2} \quad ${region}`,
+            String.raw`f_{\text{obs}} = \frac{${texShort(s1)}}{${texShort(s2)}} \approx ${texShort(q)} \quad ${regionValue}`,
+          ),
+          calculation: [
+            block(
+              "The p-value is the probability that new samples drawn under $H_0$ are extreme: the product of the normal densities $f_1$ of sample A and $f_2$ of sample B, integrated over all extreme pairs of samples.",
+              String.raw`p = \int \ldots \int_{\text{extreme}} f_1(x_1) \ldots f_1(x_{n_1})\,f_2(y_1) \ldots f_2(y_{n_2})\,dx_1 \ldots dy_{n_2}`,
+            ),
+            fCurve(
+              "Only $F$ decides whether a result is extreme. Each sample variance is the common variance times an independent $\\chi^2$ variable divided by its degrees of freedom, $\\nu_1 = n_1-1$ and $\\nu_2 = n_2-1$. The density of the ratio of two such variables is the $F$ distribution, the curve in the plot. It is the same whatever the means and the common variance are.",
+              a,
+              b,
+            ),
+            areaStep(area, areaValue, pValue),
+          ],
+        },
         steps: [
           step(
             "Describe the random variance estimates",
@@ -568,8 +770,38 @@ export const meansTests = [
         d2 = N - k;
       check(W > 0, "The within-group variance must be positive.");
       const r = fReference(B / d1 / (W / d2), d1, d2);
+      const observed = texShort(r.statistic);
       return {
         ...r,
+        summary: {
+          reading: `If all true group means were equal, ${share(r.pValue)} of samples of these sizes would give an $F$ at least as large as ours.`,
+          assumptions: block(
+            "There are $k$ groups with $n_1,\\ldots,n_k$ independent observations, $N$ in all. Each group is normal, and all groups have the same standard deviation $\\sigma$, which can be anything. All group means are equal: that is $H_0$.",
+            undefined,
+            String.raw`k = ${k} \quad N = ${N}`,
+          ),
+          extreme: block(
+            "$F$ compares the variation between the group means with the variation inside the groups. If the true means differ in any way, $F$ tends to be large, so only large values count as extreme.",
+            String.raw`F = \frac{\sum_i n_i(\bar{Y}_i-\bar{Y})^2/(k-1)}{\sum_{i,j} (Y_{ij}-\bar{Y}_i)^2/(N-k)} \quad F \ge f_{\text{obs}}`,
+            String.raw`f_{\text{obs}} = \frac{${texShort(B)}/${d1}}{${texShort(W)}/${d2}} \approx ${observed}`,
+          ),
+          calculation: [
+            block(
+              "Under $H_0$ all $N$ values come from the same normal density $f_0$. The p-value is the probability that new samples are extreme: the product of these densities, integrated over all extreme samples.",
+              String.raw`p = \int \ldots \int_{F \ge f_{\text{obs}}} f_0(y_1) \ldots f_0(y_N)\,dy_1 \ldots dy_N`,
+            ),
+            fCurve(
+              "Only $F$ decides whether a result is extreme. Under $H_0$ the numerator and the denominator are independent, and each is $\\sigma^2$ times a $\\chi^2$ variable divided by its degrees of freedom, $\\nu_1 = k-1$ and $\\nu_2 = N-k$. The density of their ratio is the $F$ distribution, the curve in the plot. It is the same whatever the common mean and $\\sigma$ are.",
+              d1,
+              d2,
+            ),
+            areaStep(
+              String.raw`\int_{f_{\text{obs}}}^{\infty} f(u)\,du`,
+              String.raw`\int_{${observed}}^{\infty} f(u)\,du`,
+              r.pValue,
+            ),
+          ],
+        },
         steps: [
           step(
             "Compare the restricted and unrestricted mean models",
